@@ -1,0 +1,792 @@
+/* ============================================================================
+   STEEP ADMIN — serif analytics on warm paper
+   Design system applied to django-jazzmin (AdminLTE4 / Bootstrap 5.3).
+
+   Strategy: Bootstrap 5.3 and AdminLTE4 expose nearly everything through CSS
+   custom properties (--bs-*, --lte-*). We remap those at the top so every
+   stock component inherits the theme for free, then hand-style the handful
+   of pieces that live outside the variable system (sidebar active state,
+   login card, select2, dashboard stat cards).
+   ========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   0. FONTS
+   ------------------------------------------------------------------------- */
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400&family=Inter:wght@400;450;500&display=swap');
+
+/* ---------------------------------------------------------------------------
+   1. TOKENS — Steep palette, remapped onto Bootstrap/AdminLTE variables
+   ------------------------------------------------------------------------- */
+:root,
+html[data-bs-theme="light"] {
+  /* Raw tokens */
+  --ink: #17191c;
+  --paper: #ffffff;
+  --mist: #f2f2f3;
+  --fog: #fafafb;
+  --slate: #777b86;
+  --ash: #979799;
+  --smoke: #a3a6af;
+  --peach: #fbe1d1;
+  --sienna: #5d2a1a;
+  --hairline: rgba(23, 25, 28, .08);
+
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Bootstrap base */
+  --bs-body-bg: var(--fog);
+  --bs-body-color: var(--ink);
+  --bs-body-font-family: var(--font-sans);
+  --bs-body-font-size: .9375rem;
+  --bs-emphasis-color: var(--ink);
+  --bs-emphasis-color-rgb: 23, 25, 28;
+  --bs-secondary-color: var(--slate);
+  --bs-tertiary-color: var(--ash);
+  --bs-tertiary-bg: var(--mist);
+  --bs-secondary-bg: var(--mist);
+  --bs-border-color: var(--hairline);
+  --bs-border-color-translucent: var(--hairline);
+
+  --bs-link-color: var(--ink);
+  --bs-link-color-rgb: 23, 25, 28;
+  --bs-link-hover-color: var(--ink);
+  --bs-link-hover-color-rgb: 23, 25, 28;
+  --bs-link-decoration: none;
+
+  /* Semantic colours — NO blue / green / purple anywhere.
+     primary/dark = ink. success/info = neutral ink/slate.
+     warning/danger = sienna (the system's only "alert" colour, paired with peach). */
+  --bs-primary: var(--ink);
+  --bs-primary-rgb: 23, 25, 28;
+  --bs-dark: var(--ink);
+  --bs-dark-rgb: 23, 25, 28;
+  --bs-secondary: var(--slate);
+  --bs-secondary-rgb: 119, 123, 134;
+  --bs-light: var(--mist);
+  --bs-light-rgb: 242, 242, 243;
+  --bs-success: var(--ink);
+  --bs-success-rgb: 23, 25, 28;
+  --bs-info: var(--slate);
+  --bs-info-rgb: 119, 123, 134;
+  --bs-warning: var(--sienna);
+  --bs-warning-rgb: 93, 42, 26;
+  --bs-danger: var(--sienna);
+  --bs-danger-rgb: 93, 42, 26;
+
+  --bs-focus-ring-color: rgba(23, 25, 28, .15);
+
+  /* Radii */
+  --bs-border-radius: 16px;
+  --bs-border-radius-sm: 12px;
+  --bs-border-radius-lg: 20px;
+  --bs-border-radius-xl: 24px;
+  --bs-border-radius-2xl: 24px;
+  --bs-border-radius-pill: 9999px;
+
+  /* Cards — flat, hairline, no shadow */
+  --bs-card-border-radius: 24px;
+  --bs-card-inner-border-radius: 23px;
+  --bs-card-bg: var(--paper);
+  --bs-card-border-color: var(--hairline);
+  --bs-card-border-width: 1px;
+  --bs-card-box-shadow: none;
+  --bs-card-cap-bg: transparent;
+  --bs-card-cap-color: var(--ink);
+  --bs-card-spacer-y: 1.25rem;
+  --bs-card-spacer-x: 1.25rem;
+
+  /* Buttons — pill, 8px/20px */
+  --bs-btn-border-radius: 9999px;
+  --bs-btn-font-family: var(--font-sans);
+  --bs-btn-padding-y: .5rem;
+  --bs-btn-padding-x: 1.25rem;
+  --bs-btn-box-shadow: none;
+  --bs-btn-focus-box-shadow: 0 0 0 .2rem rgba(23, 25, 28, .12);
+
+  /* Modals / dropdowns — 20px, soft ~10% shadow */
+  --bs-modal-border-radius: 20px;
+  --bs-modal-border-color: var(--hairline);
+  --bs-dropdown-border-radius: 16px;
+  --bs-dropdown-border-color: var(--hairline);
+  --bs-dropdown-box-shadow: 0 10px 30px rgba(23, 25, 28, .10);
+  --bs-dropdown-link-hover-bg: var(--mist);
+
+  --bs-alert-border-radius: 16px;
+  --bs-breadcrumb-border-radius: 9999px;
+  --bs-badge-border-radius: 9999px;
+  --bs-list-group-border-radius: 16px;
+  --bs-list-group-border-color: var(--hairline);
+  --bs-nav-pills-border-radius: 9999px;
+  --bs-pagination-border-radius: 9999px;
+  --bs-pagination-border-color: var(--hairline);
+  --bs-pagination-hover-bg: var(--mist);
+  --bs-pagination-active-bg: var(--ink);
+  --bs-pagination-active-border-color: var(--ink);
+}
+
+/* ---------------------------------------------------------------------------
+   2. BASE / TYPOGRAPHY
+   ------------------------------------------------------------------------- */
+body,
+.app-wrapper {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2,
+.app-content-header h3,
+.card-header h3,
+.card-header h5,
+.login-logo a b,
+.brand-text,
+.sidebar-brand .brand-text,
+#content-related h4,
+.steep-brand {
+  font-family: var(--font-serif);
+  font-weight: 400 !important;
+  letter-spacing: -.02em;
+  color: var(--ink);
+}
+
+.app-content-header h3 {
+  font-size: 2.75rem; /* 44px — Steep "heading" scale */
+  line-height: 1.3;
+  letter-spacing: -.0165em; /* -0.66px at 44px */
+}
+
+a { text-decoration: none; }
+.app-content a:not(.btn):hover,
+.app-main a:not(.btn):hover {
+  text-decoration: underline;
+  text-decoration-color: var(--hairline);
+}
+
+/* Visible keyboard focus everywhere (accessibility) */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.nav-link:focus-visible,
+.btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   3. NAVBAR — white, single hairline, no shadow
+   ------------------------------------------------------------------------- */
+.app-header.navbar {
+  background: var(--paper) !important;
+  border-bottom: 1px solid var(--hairline) !important;
+  box-shadow: none !important;
+}
+.app-header .nav-link {
+  color: var(--slate) !important;
+}
+.app-header .nav-link:hover {
+  color: var(--ink) !important;
+}
+.app-header .form-control-navbar {
+  border-radius: 9999px;
+  background: var(--mist);
+  border: none;
+}
+.app-header .brand-image,
+.app-sidebar .brand-image,
+.login-logo img {
+  display: none;
+}
+
+/* ---------------------------------------------------------------------------
+   4. SIDEBAR — fog background, pill links, active = ink fill / white text
+   AdminLTE forces data-bs-theme="dark" on .app-sidebar; both selector forms
+   must be covered so our variables win over AdminLTE's own dark defaults.
+   ------------------------------------------------------------------------- */
+[data-bs-theme="dark"].app-sidebar,
+[data-bs-theme="dark"] .app-sidebar,
+.app-sidebar {
+  --lte-sidebar-color: var(--slate);
+  --lte-sidebar-header-color: var(--ash);
+  --lte-sidebar-hover-bg: var(--mist);
+  --lte-sidebar-hover-color: var(--ink);
+  --lte-sidebar-menu-active-bg: var(--ink);
+  --lte-sidebar-menu-active-color: var(--paper);
+  --lte-sidebar-submenu-bg: transparent;
+  --lte-sidebar-submenu-color: var(--slate);
+  --lte-sidebar-submenu-hover-bg: var(--mist);
+  --lte-sidebar-submenu-hover-color: var(--ink);
+  --lte-sidebar-submenu-active-bg: var(--ink);
+  --lte-sidebar-submenu-active-color: var(--paper);
+
+  background: var(--fog) !important;
+  border-right: 1px solid var(--hairline);
+  box-shadow: none !important;
+}
+
+.app-sidebar .sidebar-brand {
+  border-bottom: 1px solid var(--hairline);
+}
+.brand-link {
+  color: var(--ink);
+}
+.app-sidebar .brand-text {
+  font-size: 1.35rem;
+}
+.app-sidebar .user-panel {
+  border-bottom: 1px solid var(--hairline);
+}
+.app-sidebar .user-panel .info a {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.sidebar-menu > .nav-item > .nav-link,
+.sidebar-menu .nav-treeview > .nav-item > .nav-link {
+  border-radius: 9999px;
+  margin: 2px 10px;
+  padding: .55rem .9rem;
+}
+.sidebar-menu .nav-icon {
+  color: var(--ash);
+}
+.sidebar-menu .nav-link.active .nav-icon,
+.sidebar-menu .nav-link:hover .nav-icon {
+  color: inherit;
+}
+.sidebar-wrapper .nav-header {
+  color: var(--ash);
+  font-size: .72rem;
+  font-weight: 500;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+/* ---------------------------------------------------------------------------
+   5. CARDS
+   ------------------------------------------------------------------------- */
+.card {
+  border-width: 1px;
+}
+.card-header {
+  border-bottom: 1px solid var(--hairline);
+  background: transparent;
+}
+
+/* AdminLTE's card-variant colours (--lte-card-variant-*) are hardcoded hex,
+   not derived from --bs-*. Used for card-outline/card-header accents (e.g.
+   the delete-confirmation page). Remap every variant to ink/slate/sienna —
+   no blue, green or amber anywhere. */
+.card-primary, .text-bg-primary, .bg-primary,
+.card-secondary, .text-bg-secondary, .bg-secondary,
+.card-success, .text-bg-success, .bg-success,
+.card-info, .text-bg-info, .bg-info {
+  --lte-card-variant-bg: var(--ink);
+  --lte-card-variant-bg-rgb: 23, 25, 28;
+  --lte-card-variant-color: var(--paper);
+  --lte-card-variant-color-rgb: 255, 255, 255;
+}
+.card-warning, .text-bg-warning, .bg-warning,
+.card-danger, .text-bg-danger, .bg-danger {
+  --lte-card-variant-bg: var(--sienna);
+  --lte-card-variant-bg-rgb: 93, 42, 26;
+  --lte-card-variant-color: var(--paper);
+  --lte-card-variant-color-rgb: 255, 255, 255;
+}
+/* bg-* utilities also paint a literal background-color (not always via the
+   variant var above) — pin those too. */
+.bg-primary, .bg-success, .bg-info { background-color: var(--ink) !important; }
+.bg-warning, .bg-danger { background-color: var(--sienna) !important; }
+
+/* Dashboard stat tiles + single accent card (see templates/admin/index.html) */
+.steep-stat-card {
+  background: var(--mist);
+  border-radius: 20px;
+  border: none;
+  padding: 1.1rem 1.25rem;
+}
+.steep-stat-card .steep-stat-value {
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  font-weight: 400;
+  color: var(--ink);
+  line-height: 1.1;
+}
+.steep-stat-card .steep-stat-label {
+  font-size: .78rem;
+  color: var(--slate);
+  margin-top: .25rem;
+}
+.card-accent {
+  background: var(--peach);
+  color: var(--sienna);
+  border-radius: 24px;
+  border: none;
+  box-shadow: none;
+  padding: 1.25rem 1.5rem;
+}
+.card-accent .steep-stat-value,
+.card-accent h2, .card-accent h3 {
+  color: var(--sienna);
+  font-family: var(--font-serif);
+  font-weight: 400;
+}
+.card-accent a { color: var(--sienna); text-decoration: underline; }
+
+/* ---------------------------------------------------------------------------
+   6. BUTTONS — pill, ink fill / ink ghost / sienna-peach danger
+   ------------------------------------------------------------------------- */
+.btn {
+  font-weight: 400;
+}
+/* Bootstrap's .btn-primary/.btn-success/.btn-info/.btn-outline-* set their
+   own local --bs-btn-bg etc as hardcoded hex (not derived from --bs-primary
+   etc), so every semantic button variant needs a direct property override —
+   remapping the root variables alone is not enough here. */
+.btn-dark,
+.btn-primary,
+.btn-success {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.btn-dark:hover,
+.btn-primary:hover,
+.btn-success:hover {
+  background: #2a2c30;
+  border-color: #2a2c30;
+  color: var(--paper);
+}
+.btn-outline-dark,
+.btn-outline-secondary,
+.btn-outline-primary,
+.btn-outline-success,
+.btn-info,
+.btn-outline-info {
+  color: var(--ink);
+  border-color: var(--ink);
+  background: transparent;
+}
+.btn-outline-dark:hover,
+.btn-outline-secondary:hover,
+.btn-outline-primary:hover,
+.btn-outline-success:hover,
+.btn-info:hover,
+.btn-outline-info:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+/* Danger: ghost sienna, hover fills peach (not an inverted solid) */
+.btn-danger,
+.btn-outline-danger {
+  background: transparent;
+  color: var(--sienna);
+  border-color: var(--sienna);
+}
+.btn-danger:hover,
+.btn-outline-danger:hover,
+.btn-danger:focus,
+.btn-outline-danger:focus {
+  background: var(--peach);
+  color: var(--sienna);
+  border-color: var(--sienna);
+}
+.btn-warning,
+.btn-outline-warning {
+  background: transparent;
+  color: var(--sienna);
+  border-color: var(--sienna);
+}
+.btn-warning:hover,
+.btn-outline-warning:hover {
+  background: var(--peach);
+  color: var(--sienna);
+}
+.object-tools a.btn {
+  border-radius: 9999px;
+}
+
+/* Django admin submit row renders <input type=submit>, which never wraps
+   text — keep it legible inside the fixed-width sidebar column. */
+#jazzy-actions input[type="submit"],
+#jazzy-actions .btn {
+  border-radius: 9999px;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: .8rem;
+  padding: .5rem .75rem;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------------------
+   7. FORMS — mist fill, no border, 16px radius, min-height 42px
+   ------------------------------------------------------------------------- */
+.form-control,
+.form-select,
+textarea,
+input[type="text"], input[type="email"], input[type="url"], input[type="number"],
+input[type="password"], input[type="date"], input[type="time"], input[type="datetime-local"],
+input[type="search"],
+.vTextField, .vLargeTextField, .vURLField, .vIntegerField, .vDateField, .vTimeField,
+select {
+  background-color: var(--mist) !important;
+  border: 1px solid transparent !important;
+  border-radius: 16px !important;
+  min-height: 42px;
+  color: var(--ink);
+}
+textarea.form-control,
+.vLargeTextField {
+  min-height: 42px;
+  height: auto;
+}
+.form-control:focus,
+.form-select:focus,
+.vTextField:focus,
+.vLargeTextField:focus,
+select:focus {
+  background-color: var(--paper) !important;
+  border-color: var(--ink) !important;
+  box-shadow: 0 0 0 .2rem rgba(23, 25, 28, .08) !important;
+}
+::placeholder {
+  color: var(--smoke) !important;
+}
+/* Native, unstyled checkboxes/radios (e.g. Django's list_editable boolean
+   columns render bare <input type="checkbox">, no .form-check-input class)
+   still need recolouring — accent-color covers every browser form control. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--ink);
+}
+.form-check-input {
+  border-color: var(--smoke);
+}
+.form-check-input:checked {
+  background-color: var(--ink);
+  border-color: var(--ink);
+}
+.form-check-input:focus {
+  box-shadow: 0 0 0 .2rem rgba(23, 25, 28, .12);
+}
+/* Image upload widgets (ImageField / ClearableFileInput) */
+.file-upload, .clearable-file-input, p.file-upload {
+  background: var(--mist);
+  border-radius: 16px;
+  padding: .75rem 1rem;
+}
+.help, .form-text, p.help {
+  color: var(--slate);
+  font-size: .8rem;
+}
+
+/* ---------------------------------------------------------------------------
+   8. TABLES / CHANGE LIST — no zebra, no vertical borders, hairline rows
+   ------------------------------------------------------------------------- */
+.table {
+  --bs-table-border-color: var(--hairline);
+  --bs-table-bg: transparent;
+  --bs-table-striped-bg: transparent;
+  --bs-table-hover-bg: var(--fog);
+}
+.table > :not(caption) > * > * {
+  border-right: 0;
+  border-left: 0;
+}
+.table > thead {
+  border-bottom: 1px solid var(--hairline);
+}
+.table > thead th {
+  font-family: var(--font-sans);
+  font-size: .72rem;
+  font-weight: 500;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--ash);
+  border-bottom-width: 1px !important;
+  background: transparent;
+}
+.table tbody tr:hover {
+  background: var(--fog);
+}
+/* Selected rows (Django admin adds .selected via list-editable/actions JS) */
+.table tbody tr.selected,
+.table tbody tr.selected > * {
+  background: var(--peach) !important;
+  color: var(--sienna) !important;
+}
+.table tbody tr.selected a {
+  color: var(--sienna) !important;
+}
+#changelist .actions {
+  background: var(--mist);
+  border-radius: 16px;
+  border: none;
+}
+#changelist-filter {
+  background: var(--paper);
+  border: 1px solid var(--hairline);
+  border-radius: 20px;
+}
+#changelist-filter h2, #changelist-filter h3 {
+  font-size: .72rem;
+  font-weight: 500;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--ash);
+  background: transparent;
+  border: none;
+}
+#changelist-filter li.selected a {
+  color: var(--ink);
+  font-weight: 500;
+}
+#changelist-filter a {
+  color: var(--slate);
+}
+
+/* ---------------------------------------------------------------------------
+   9. TABS (change form)
+   ------------------------------------------------------------------------- */
+.nav-tabs {
+  border-bottom: 1px solid var(--hairline);
+}
+.nav-tabs .nav-link {
+  color: var(--slate);
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+}
+.nav-tabs .nav-link.active,
+.nav-tabs .nav-item.show .nav-link {
+  color: var(--ink);
+  background: transparent;
+  border-color: transparent transparent var(--ink);
+}
+
+/* ---------------------------------------------------------------------------
+   10. BADGES
+   ------------------------------------------------------------------------- */
+.badge {
+  font-weight: 500;
+}
+.badge.bg-secondary,
+.badge.bg-light,
+.badge.text-bg-secondary {
+  background: var(--mist) !important;
+  color: var(--slate) !important;
+}
+.badge.bg-danger,
+.badge.bg-warning,
+.badge.text-bg-danger,
+.badge.text-bg-warning {
+  background: var(--peach) !important;
+  color: var(--sienna) !important;
+}
+.badge.bg-success,
+.badge.bg-primary,
+.badge.text-bg-success,
+.badge.text-bg-primary {
+  background: var(--mist) !important;
+  color: var(--ink) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   11. ALERTS / MESSAGES
+   ------------------------------------------------------------------------- */
+.alert {
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+}
+.alert-success,
+.alert-info {
+  background: var(--mist);
+  color: var(--ink);
+}
+.alert-warning,
+.alert-danger {
+  background: var(--peach);
+  color: var(--sienna);
+}
+.alert .btn-close {
+  opacity: .6;
+}
+.errornote,
+.callout.callout-danger {
+  background: var(--peach);
+  color: var(--sienna);
+  border: none;
+  border-radius: 16px;
+}
+.errorlist {
+  color: var(--sienna);
+}
+
+/* ---------------------------------------------------------------------------
+   12. PAGINATION
+   ------------------------------------------------------------------------- */
+.pagination .page-link {
+  border-radius: 9999px !important;
+  margin-inline: 2px;
+  color: var(--ink);
+  border-color: var(--hairline);
+}
+.pagination .page-item.active .page-link {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.paginator a, .paginator .this-page {
+  border-radius: 9999px;
+  padding: .3rem .75rem;
+}
+.paginator a {
+  color: var(--ink);
+}
+.paginator .this-page {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* ---------------------------------------------------------------------------
+   13. MODALS / DROPDOWNS
+   ------------------------------------------------------------------------- */
+.modal-content {
+  border-radius: 20px;
+  border: 1px solid var(--hairline);
+  box-shadow: 0 10px 30px rgba(23, 25, 28, .10);
+}
+.dropdown-menu {
+  border: 1px solid var(--hairline);
+  box-shadow: 0 10px 30px rgba(23, 25, 28, .10);
+}
+.dropdown-item:hover,
+.dropdown-item:focus {
+  background: var(--mist);
+  color: var(--ink);
+}
+
+/* Select2 (classic plugin CSS predates Bootstrap vars — hand-overridden) */
+.select2-container--default .select2-selection--single,
+.select2-container--default .select2-selection--multiple {
+  background: var(--mist);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  min-height: 42px;
+}
+.select2-container--default.select2-container--focus .select2-selection--single,
+.select2-container--default.select2-container--focus .select2-selection--multiple {
+  background: var(--paper);
+  border-color: var(--ink);
+}
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+  line-height: 40px;
+  color: var(--ink);
+}
+.select2-container--default .select2-selection--multiple .select2-selection__choice {
+  background: var(--paper);
+  border: 1px solid var(--hairline);
+  border-radius: 9999px;
+  color: var(--ink);
+  padding: 0 .6rem;
+}
+.select2-dropdown {
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(23, 25, 28, .10);
+}
+.select2-container--default .select2-results__option--highlighted[aria-selected],
+.select2-container--default .select2-results__option--highlighted[data-selected] {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+}
+.select2-container--default .select2-results__option[aria-selected=true] {
+  background: var(--mist);
+  color: var(--ink);
+}
+.select2-search--dropdown .select2-search__field {
+  border-radius: 12px;
+  border: 1px solid var(--hairline);
+}
+
+/* ---------------------------------------------------------------------------
+   14. LOGIN PAGE
+   ------------------------------------------------------------------------- */
+.login-page {
+  background: var(--fog) !important;
+}
+.login-box {
+  width: 420px;
+}
+.login-logo {
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+.login-logo a b {
+  font-size: 2.75rem;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+}
+.login-box .card {
+  border-radius: 20px;
+  border: 1px solid var(--hairline);
+  box-shadow: 0 10px 30px rgba(23, 25, 28, .10);
+}
+.login-box-msg {
+  color: var(--slate);
+  margin-bottom: 1.25rem;
+  text-align: center;
+}
+.login-box .form-control {
+  background: var(--mist) !important;
+}
+.login-box .btn {
+  border-radius: 9999px;
+  width: 100%;
+  padding-block: .65rem;
+}
+.login-box .input-group-text {
+  background: var(--mist);
+  border: none;
+  border-radius: 0 16px 16px 0;
+}
+.login-box .callout {
+  border-radius: 16px;
+}
+
+/* ---------------------------------------------------------------------------
+   15. FOOTER
+   ------------------------------------------------------------------------- */
+.app-footer {
+  background: var(--paper);
+  border-top: 1px solid var(--hairline);
+  color: var(--slate);
+  font-size: .8rem;
+}
+
+/* ---------------------------------------------------------------------------
+   16. RESPONSIVE — usable at 360px
+   ------------------------------------------------------------------------- */
+@media (max-width: 575.98px) {
+  .app-content-header h3 {
+    font-size: 2rem;
+  }
+  .login-logo a b {
+    font-size: 2rem;
+  }
+  .login-box {
+    width: 100%;
+    max-width: 360px;
+  }
+  .table-responsive,
+  #changelist .results,
+  #changelist table {
+    overflow-x: auto;
+  }
+  #jazzy-actions input[type="submit"],
+  #jazzy-actions .btn {
+    font-size: .85rem;
+  }
+}

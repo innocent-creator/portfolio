@@ -8,16 +8,16 @@ from .models import SiteConfig, Skill, Project, Service, Testimonial, ContactMes
 @admin.register(SiteConfig)
 class SiteConfigAdmin(admin.ModelAdmin):
     fieldsets = (
-        ('🪪 Identité', {
+        ('Identité', {
             'fields': ('nom_complet', 'titre', 'phrase_accroche', 'bio', 'photo', 'photo_preview'),
         }),
-        ('📍 Localisation & Langues', {
+        ('Localisation & langues', {
             'fields': ('localisation', 'langues'),
         }),
-        ('🔗 Liens & Contact', {
+        ('Liens & contact', {
             'fields': ('email', 'github', 'linkedin', 'twitter', 'cv'),
         }),
-        ('📊 Statistiques', {
+        ('Statistiques', {
             'fields': ('annees_experience', 'projets_realises', 'clients_satisfaits'),
         }),
     )
@@ -27,10 +27,10 @@ class SiteConfigAdmin(admin.ModelAdmin):
         if obj.photo:
             return format_html(
                 '<img src="{}" style="width:100px;height:100px;object-fit:cover;'
-                'border-radius:50%;border:3px solid #6c63ff" />',
+                'border-radius:50%;border:3px solid rgba(23,25,28,.08)" />',
                 obj.photo.url,
             )
-        return mark_safe('<span style="color:#888">Aucune photo</span>')
+        return mark_safe('<span style="color:#979799">Aucune photo</span>')
     photo_preview.short_description = 'Aperçu photo'
 
     def has_add_permission(self, request):
@@ -51,18 +51,13 @@ class SkillAdmin(admin.ModelAdmin):
     search_fields   = ('nom',)
 
     def pourcentage_bar(self, obj):
-        if obj.pourcentage >= 70:
-            color = '#6c63ff'
-        elif obj.pourcentage >= 40:
-            color = '#00d4ff'
-        else:
-            color = '#ff6b6b'
+        color = '#17191c' if obj.pourcentage >= 40 else '#a3a6af'
         return format_html(
             '<div style="display:flex;align-items:center;gap:8px">'
-            '<div style="width:140px;background:#1a1a2e;border-radius:4px;overflow:hidden">'
-            '<div style="width:{}%;background:{};height:8px;border-radius:4px"></div></div>'
-            '<small style="color:{};font-weight:600">{}%</small></div>',
-            obj.pourcentage, color, color, obj.pourcentage,
+            '<div style="width:140px;background:#f2f2f3;border-radius:9999px;overflow:hidden">'
+            '<div style="width:{}%;background:{};height:6px;border-radius:9999px"></div></div>'
+            '<small style="color:#777b86;font-weight:500">{}%</small></div>',
+            obj.pourcentage, color, obj.pourcentage,
         )
     pourcentage_bar.short_description = 'Niveau'
 
@@ -77,16 +72,16 @@ class ProjectAdmin(admin.ModelAdmin):
     list_per_page   = 15
     readonly_fields = ('image_preview', 'date_creation')
     fieldsets = (
-        ('📋 Infos', {
+        ('Infos', {
             'fields': ('titre', 'description', 'stack'),
         }),
-        ('🖼️ Image', {
+        ('Image', {
             'fields': ('image', 'image_preview'),
         }),
-        ('🔗 Liens', {
+        ('Liens', {
             'fields': ('lien_github', 'lien_demo'),
         }),
-        ('⚙️ Paramètres', {
+        ('Paramètres', {
             'fields': ('ordre', 'visible', 'en_vedette', 'date_creation'),
         }),
     )
@@ -95,27 +90,26 @@ class ProjectAdmin(admin.ModelAdmin):
         if obj.image:
             return format_html(
                 '<img src="{}" style="width:48px;height:36px;object-fit:cover;'
-                'border-radius:4px;border:1px solid #444" />',
+                'border-radius:8px;border:1px solid rgba(23,25,28,.08)" />',
                 obj.image.url,
             )
-        return mark_safe('<span style="color:#888;font-size:11px">—</span>')
+        return mark_safe('<span style="color:#a3a6af;font-size:11px">—</span>')
     image_thumb.short_description = ''
 
     def image_preview(self, obj):
         if obj.image:
             return format_html(
                 '<img src="{}" style="max-width:400px;max-height:250px;'
-                'object-fit:cover;border-radius:8px;border:2px solid #6c63ff" />',
+                'object-fit:cover;border-radius:16px;border:1px solid rgba(23,25,28,.08)" />',
                 obj.image.url,
             )
-        return mark_safe('<span style="color:#888">Aucune image</span>')
+        return mark_safe('<span style="color:#a3a6af">Aucune image</span>')
     image_preview.short_description = 'Aperçu'
 
     def stack_tags(self, obj):
         tags = ''.join(
             format_html(
-                '<span style="background:#6c63ff22;color:#6c63ff;padding:2px 7px;'
-                'border-radius:3px;margin:1px;font-size:11px;display:inline-block">{}</span>',
+                '<span style="color:#979799;font-size:12px;margin-right:8px">{}</span>',
                 s.strip(),
             )
             for s in obj.stack.split(',')[:5]
@@ -144,21 +138,21 @@ class TestimonialAdmin(admin.ModelAdmin):
         if obj.photo:
             return format_html(
                 '<img src="{}" style="width:36px;height:36px;object-fit:cover;'
-                'border-radius:50%;border:2px solid #6c63ff" />',
+                'border-radius:50%;border:1px solid rgba(23,25,28,.08)" />',
                 obj.photo.url,
             )
         return mark_safe(
-            '<div style="width:36px;height:36px;border-radius:50%;background:#1a1a2e;'
-            'display:flex;align-items:center;justify-content:center;color:#6c63ff;font-size:16px">👤</div>'
+            '<div style="width:36px;height:36px;border-radius:50%;background:#f2f2f3;'
+            'display:flex;align-items:center;justify-content:center;color:#979799;font-size:13px">?</div>'
         )
     photo_thumb.short_description = ''
 
     def stars_display(self, obj):
         filled = '★' * obj.note
-        empty  = '☆' * (5 - obj.note)
+        empty  = '★' * (5 - obj.note)
         return format_html(
-            '<span style="color:#f59e0b;font-size:14px">{}</span>'
-            '<span style="color:#555;font-size:14px">{}</span>',
+            '<span style="color:#17191c;font-size:13px;letter-spacing:1px">{}</span>'
+            '<span style="color:rgba(23,25,28,.08);font-size:13px;letter-spacing:1px">{}</span>',
             filled, empty,
         )
     stars_display.short_description = 'Note'
@@ -175,10 +169,10 @@ class ContactMessageAdmin(admin.ModelAdmin):
     actions         = ['marquer_lu', 'marquer_non_lu']
 
     fieldsets = (
-        ('👤 Expéditeur', {
+        ('Expéditeur', {
             'fields': ('nom', 'email', 'date'),
         }),
-        ('💬 Message', {
+        ('Message', {
             'fields': ('sujet', 'message'),
         }),
     )
@@ -186,12 +180,11 @@ class ContactMessageAdmin(admin.ModelAdmin):
     def statut_badge(self, obj):
         if obj.lu:
             return format_html(
-                '<span style="background:#1f2d1f;color:#4ade80;padding:3px 10px;'
-                'border-radius:12px;font-size:11px;font-weight:600">✓ Lu</span>'
+                '<span style="color:#979799;font-size:11px;font-weight:500">Lu</span>'
             )
         return format_html(
-            '<span style="background:#2d1f1f;color:#f87171;padding:3px 10px;'
-            'border-radius:12px;font-size:11px;font-weight:600">● Nouveau</span>'
+            '<span style="background:#fbe1d1;color:#5d2a1a;padding:2px 10px;'
+            'border-radius:9999px;font-size:11px;font-weight:500">Nouveau</span>'
         )
     statut_badge.short_description = 'Statut'
 
@@ -204,12 +197,12 @@ class ContactMessageAdmin(admin.ModelAdmin):
         return (text[:70] + '…') if len(text) > 70 else text
     sujet_preview.short_description = 'Sujet / Message'
 
-    @admin.action(description='✅ Marquer comme lu')
+    @admin.action(description='Marquer comme lu')
     def marquer_lu(self, request, queryset):
         updated = queryset.update(lu=True)
         self.message_user(request, f'{updated} message(s) marqué(s) comme lu.')
 
-    @admin.action(description='🔴 Marquer comme non lu')
+    @admin.action(description='Marquer comme non lu')
     def marquer_non_lu(self, request, queryset):
         updated = queryset.update(lu=False)
         self.message_user(request, f'{updated} message(s) marqué(s) comme non lu.')
