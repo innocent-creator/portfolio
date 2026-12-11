@@ -1,0 +1,42 @@
+{% extends "admin/index.html" %}
+{% load i18n steep_admin %}
+
+{% block content %}
+    {% steep_dashboard_stats as stats %}
+    <div class="col-12 mb-4">
+        <div class="row g-3">
+            <div class="col-6 col-lg-2">
+                <div class="steep-stat-card">
+                    <div class="steep-stat-value">{{ stats.projects }}</div>
+                    <div class="steep-stat-label">{% trans "Projets" %}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-2">
+                <div class="steep-stat-card">
+                    <div class="steep-stat-value">{{ stats.skills }}</div>
+                    <div class="steep-stat-label">{% trans "Compétences" %}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-2">
+                <div class="steep-stat-card">
+                    <div class="steep-stat-value">{{ stats.services }}</div>
+                    <div class="steep-stat-label">{% trans "Services" %}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-2">
+                <div class="steep-stat-card">
+                    <div class="steep-stat-value">{{ stats.testimonials }}</div>
+                    <div class="steep-stat-label">{% trans "Témoignages" %}</div>
+                </div>
+            </div>
+            <div class="col-12 col-lg-4">
+                <a href="{% url 'admin:core_contactmessage_changelist' %}?lu__exact=0" class="card-accent d-block">
+                    <div class="steep-stat-value">{{ stats.unread_messages }}</div>
+                    <div>{% trans "message(s) non lu(s)" %}</div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {{ block.super }}
+{% endblock %}
