@@ -780,13 +780,167 @@ input[type="radio"] {
     width: 100%;
     max-width: 360px;
   }
+  #jazzy-actions input[type="submit"],
+  #jazzy-actions .btn {
+    font-size: .85rem;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   16b. MOBILE FORMS (<768px) — change list/add/change/delete, every
+   fieldset format (single, horizontal_tabs, vertical_tabs, collapsible,
+   carousel). Root cause of the horizontal overflow: Jazzmin's field
+   template (admin/includes/fieldset.html) lays out each row as a
+   Bootstrap flex `.row` with `label.col-sm-3` + `div.col-sm-9` — below the
+   sm breakpoint those classes carry no width rule at all, so the row
+   stays flex/row-direction and shrinks each cell only to its *content's*
+   intrinsic width. A <textarea cols="40"> or a <input type="file"> refuses
+   to shrink below that intrinsic width, so the row — and the page —
+   overflows instead of the label simply stacking above the field.
+   Fix: force that specific row to block layout so children stack full
+   width, and neutralise every other fixed/intrinsic width in its path.
+   ------------------------------------------------------------------------- */
+@media (max-width: 767.98px) {
+  /* Kill the fieldset/table intrinsic min-width floor some browsers apply */
+  fieldset {
+    min-width: 0;
+  }
+
+  /* --- Field rows: label above field, full width ------------------------ */
+  .form-group > .row {
+    display: block;
+  }
+  .form-group > .row > label,
+  .form-group > .row > [class*="col-"] {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    flex: none;
+  }
+  .form-group > .row > label {
+    margin-bottom: .35rem;
+    font-weight: 500;
+    padding-left: 0;
+  }
+  .form-group > .row > [class*="col-"] {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  /* --- Flatten nested cards (collapsible format double-wraps: the
+     section card from collapsible.html, then fieldset.html's own card
+     for card=True) — keep one border, drop the inner one, cut padding. -- */
+  .card .card {
+    border: none;
+    border-radius: 0;
+    margin: 0;
+    box-shadow: none;
+  }
+  .p-5 {
+    padding: 1rem !important; /* 16px, was Bootstrap's 3rem */
+  }
+  .card-header,
+  .card-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* --- Every form widget: never exceed the row's width ------------------ */
+  .form-control,
+  .form-select,
+  textarea,
+  input[type="text"], input[type="email"], input[type="url"], input[type="number"],
+  input[type="password"], input[type="date"], input[type="time"], input[type="datetime-local"],
+  input[type="search"], input[type="file"],
+  .vTextField, .vLargeTextField, .vURLField, .vIntegerField, .vDateField, .vTimeField,
+  select,
+  .select2, .select2-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  textarea.vLargeTextField {
+    min-height: 120px;
+  }
+
+  /* --- Long inline text (e.g. "Actuellement : media/profile/x.jpg") ----- */
+  .form-group, .help, .help-block, .readonly, .fieldBox {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  /* --- File input: style the native button, let the filename wrap ------- */
+  input[type="file"] {
+    display: block;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  input[type="file"]::file-selector-button {
+    display: block;
+    width: 100%;
+    margin: 0 0 .5rem;
+    border-radius: 9999px;
+    border: 1px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    padding: .55rem 1rem;
+    font-family: var(--font-sans);
+    min-height: 44px;
+  }
+  input[type="file"]::file-selector-button:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  /* --- Preview images (inline-styled fixed px widths in admin.py) ------- */
+  .app-content img {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  /* --- Horizontal-tab headers: scroll, never wrap/overflow the page ----- */
+  .nav-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav-tabs .nav-link {
+    white-space: nowrap;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  /* --- Inline formsets (tabular/stacked): scroll their own table ------- */
+  .inline-group {
+    overflow-x: auto;
+  }
+  .inline-group .tabular table {
+    min-width: 600px;
+  }
+
+  /* --- Change list: confirmed scrollable container (not page-level) ---- */
   .table-responsive,
   #changelist .results,
   #changelist table {
     overflow-x: auto;
   }
+
+  /* --- Tap targets ------------------------------------------------------- */
+  .btn,
+  .sidebar-menu .nav-link,
+  .app-header .nav-link,
+  .pagination .page-link {
+    min-height: 44px;
+  }
   #jazzy-actions input[type="submit"],
   #jazzy-actions .btn {
     font-size: .85rem;
+    min-height: 44px;
+  }
+
+  /* --- Checkbox-card rows (BooleanField rendered as a card toggle) ------ */
+  .checkcard-row {
+    width: 100%;
   }
 }
