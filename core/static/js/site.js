@@ -48,6 +48,36 @@
     reveals.forEach((el) => io.observe(el));
   }
 
+  /* ---------- Bandeau des technologies ---------- */
+  // Chaque groupe doit être au moins aussi large que le bandeau, sinon un vide
+  // apparaît pendant la boucle : on ajoute des copies (décoratives) de la liste.
+  const marquee = document.querySelector('[data-marquee]');
+  if (marquee) {
+    const groups = marquee.querySelectorAll('.loop__group');
+    const original = [...groups[1].children];
+    const BASE = 30; // secondes par copie de la liste
+    const fill = () => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      let copies = groups[0].querySelectorAll('[data-copy-start]').length + 1;
+      while (groups[0].scrollWidth < marquee.clientWidth && copies < 12) {
+        groups.forEach((group) => {
+          original.forEach((item, i) => {
+            const clone = item.cloneNode(true);
+            clone.setAttribute('aria-hidden', 'true');
+            clone.classList.add('is-repeat'); // masqué si mouvement réduit
+            if (i === 0) clone.setAttribute('data-copy-start', '');
+            group.appendChild(clone);
+          });
+        });
+        copies += 1;
+      }
+      marquee.style.setProperty('--loop-duration', `${BASE * copies}s`);
+    };
+    fill();
+    window.addEventListener('load', fill);
+    window.addEventListener('resize', fill, { passive: true });
+  }
+
   /* ---------- Carrousel des projets ---------- */
   const loop = document.querySelector('[data-project-loop]');
   if (loop) {

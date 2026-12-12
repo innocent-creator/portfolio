@@ -1,9 +1,14 @@
+{% load i18n %}
 {% if marquee_skills %}
-<div class="marquee">
-  <ul class="marquee__list" role="list">
-    {% for skill in marquee_skills %}
-    <li>{{ skill.nom }}</li>{% if not forloop.last %}<li class="marquee__sep" aria-hidden="true">✦</li>{% endif %}
-    {% endfor %}
-  </ul>
+{# Bandeau en boucle : 2 groupes identiques, la piste glisse de -50 %. Le JS ajoute des copies si la liste est plus courte que l'écran. #}
+<div class="marquee loop" data-marquee>
+  <div class="loop__track marquee__track">
+    <ul class="loop__group marquee__list" role="list" aria-label="{% translate 'Technologies' %}">
+      {% for skill in marquee_skills %}<li>{{ skill.nom }}</li><li class="marquee__sep" aria-hidden="true">✦</li>{% endfor %}
+    </ul>
+    <ul class="loop__group marquee__list" aria-hidden="true">
+      {% for skill in marquee_skills %}<li>{{ skill.nom }}</li><li class="marquee__sep">✦</li>{% endfor %}
+    </ul>
+  </div>
 </div>
 {% endif %}

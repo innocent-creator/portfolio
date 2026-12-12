@@ -332,7 +332,7 @@ a:hover { color: var(--sienna); }
 
 .hero__visual {
   position: relative; flex: 1 1 400px; min-width: 0;
-  padding: 24px 0 40px;
+  align-self: center;
 }
 .hero__frame {
   position: relative;
@@ -359,10 +359,17 @@ a:hover { color: var(--sienna); }
   padding-block: 14px; /* place pour l'ombre des cartes */
   --loop-gap: 16px;
   --loop-duration: 18s;
+  /* fondu plus large : les cartes apparaissent et disparaissent en douceur */
+  --loop-fade: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%);
 }
-.photo-band .loop__group { align-items: center; }
+/* Toutes les cartes à la même hauteur, contenu centré verticalement. */
+.photo-band .loop__track { align-items: stretch; }
+.photo-band .loop__group { align-items: stretch; }
 
-.band-card { flex: none; border-radius: 16px; padding: 16px 18px; }
+.band-card {
+  flex: none; border-radius: 16px; padding: 16px 18px;
+  display: flex; flex-direction: column; justify-content: center;
+}
 .band-card--code { background: var(--ink); color: #e8e8ea; }
 .code-block { margin: 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.7; }
 .band-card--stack {
@@ -374,25 +381,26 @@ a:hover { color: var(--sienna); }
 .band-card .chip--sm { color: var(--ink); }
 
 @media (max-width: 560px) {
-  .hero__visual { padding-top: 0; }
   .hero__frame { max-width: none; margin-right: auto; }
 }
 
 /* ---------- 8. Marquee (tech strip) ---------- */
 .marquee {
-  padding: 22px var(--gutter);
+  padding-block: 22px;
   border-block: 1px solid var(--line-on-bg);
-  overflow: hidden;
+  --loop-gap: 36px;
+  --loop-duration: 30s; /* × nombre de copies, ajusté en JS */
 }
 .marquee__list {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 36px;
-  max-width: var(--container); margin-inline: auto;
+  margin: 0; padding: 0; list-style: none;
   font-family: var(--font-serif); font-style: italic;
   font-size: clamp(24px, 3vw, 30px); line-height: 1.2;
   color: var(--text-body);
+  white-space: nowrap;
 }
-.marquee__sep { color: var(--spark); }
-@media (max-width: 560px) { .marquee__list { gap: 6px 18px; } }
+.marquee__sep { color: var(--spark); font-style: normal; }
+.marquee:hover .loop__track { animation-play-state: paused; }
+@media (max-width: 560px) { .marquee { --loop-gap: 20px; } }
 
 /* ---------- 9. Services ---------- */
 .service {
@@ -663,6 +671,14 @@ a:hover { color: var(--sienna); }
     -webkit-mask-image: none; mask-image: none;
   }
   .project-loop .loop__item { scroll-snap-align: start; }
+
+  /* Technologies : une ligne fixe, défilable à la main si elle dépasse. */
+  .marquee {
+    overflow-x: auto;
+    padding-inline: var(--gutter);
+    -webkit-mask-image: none; mask-image: none;
+  }
+  .marquee .loop__track { margin-inline: auto; }
 }
 
 @media (max-width: 560px) {

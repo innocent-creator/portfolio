@@ -19,8 +19,12 @@ class PublicSiteTests(TestCase):
     def test_home_renders_all_sections(self):
         html = self.client.get('/').content.decode()
         for anchor in ('id="top"', 'id="about"', 'id="services"', 'id="work"', 'id="process"',
-                       'id="avis"', 'id="contact"', 'class="marquee"'):
+                       'id="avis"', 'id="contact"', 'data-marquee'):
             self.assertIn(anchor, html)
+        # Bandeau des technologies : 2 listes identiques, la 2e décorative.
+        marquee = html.split('data-marquee')[1].split('</div>')[0]
+        self.assertEqual(marquee.count('<li>Django</li>'), 2)
+        self.assertIn('<ul class="loop__group marquee__list" aria-hidden="true">', marquee)
         self.assertIn('<em>produits web</em>', html)
         self.assertNotIn('href="#"', html)
         self.assertNotIn('id="loader"', html)
