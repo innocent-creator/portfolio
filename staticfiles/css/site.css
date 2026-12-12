@@ -48,10 +48,12 @@
   --ease: cubic-bezier(.2, .7, .2, 1);
 
   --hero-gradient:
-    radial-gradient(55% 60% at 12% 0%, #dbe2fb 0%, rgba(219, 226, 251, 0) 70%),
-    radial-gradient(45% 50% at 92% 18%, #e9e3fa 0%, rgba(233, 227, 250, 0) 72%),
-    radial-gradient(40% 40% at 70% 95%, rgba(251, 225, 209, .55) 0%, rgba(251, 225, 209, 0) 70%),
-    linear-gradient(180deg, #eff2fc 0%, #f4f5fd 75%, #ffffff 100%);
+    radial-gradient(55% 60% at 12% 0%, #c9d3f5 0%, rgba(201, 211, 245, 0) 70%),
+    radial-gradient(45% 50% at 92% 18%, #dbd2f3 0%, rgba(219, 210, 243, 0) 72%),
+    radial-gradient(40% 40% at 70% 95%, rgba(246, 205, 182, .6) 0%, rgba(246, 205, 182, 0) 70%),
+    linear-gradient(180deg, #e3e7f7 0%, #eaecf9 75%, #ffffff 100%);
+
+  --loop-fade: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
 }
 
 /* ---------- 2. Base ---------- */
@@ -87,7 +89,6 @@ a:hover { color: var(--sienna); }
   border-radius: 6px;
 }
 .section--dark :focus-visible,
-.float-card--code :focus-visible { outline-color: var(--peach); }
 
 .visually-hidden {
   position: absolute !important;
@@ -199,7 +200,7 @@ a:hover { color: var(--sienna); }
   background: var(--card); font-size: 15px; color: var(--ink);
 }
 .chip--sm { padding: 4px 10px; font-size: 12px; }
-.float-card .chips { gap: 6px; margin-top: 10px; }
+.band-card .chips { gap: 6px; margin-top: 10px; }
 
 /* Availability badge */
 .badge {
@@ -319,50 +320,55 @@ html:not(.js) .hero-bg { margin-top: 0; padding-top: 0; }
 
 .stats { display: flex; flex-wrap: wrap; gap: 24px 40px; margin-top: 48px; }
 .stat { display: flex; flex-direction: column; gap: 4px; }
-.stat__value { font-family: var(--font-serif); font-size: 44px; line-height: 1; }
+.stat__value { font-family: var(--font-serif); font-size: 44px; line-height: 1; color: var(--ink); }
 .stat__label { font-size: 14px; color: var(--text-3); }
 
 .hero__visual {
   position: relative; flex: 1 1 400px; min-width: 0;
   padding: 24px 0 40px;
 }
-.hero__photo {
+.hero__frame {
+  position: relative;
   width: 100%; max-width: 440px; aspect-ratio: 4 / 5;
   margin-left: auto;
   border-radius: var(--radius-xl);
   background: var(--peach);
+  overflow: hidden;
+}
+.hero__photo {
+  width: 100%; height: 100%;
   object-fit: cover;
+  object-position: center 20%; /* garde le visage dans le cadre */
 }
 .hero__photo--empty {
   display: flex; align-items: center; justify-content: center;
   font-family: var(--font-serif); font-size: 160px; color: var(--sienna);
 }
 
-.float-card {
-  position: absolute;
-  border-radius: var(--radius-md);
-  padding: 18px;
+/* Bandeau qui traverse la photo au niveau du torse (centre à ~60 % de la hauteur). */
+.photo-band {
+  position: absolute; left: 0; right: 0; top: 60%;
+  transform: translateY(-50%);
+  padding-block: 14px; /* place pour l'ombre des cartes */
+  --loop-gap: 16px;
+  --loop-duration: 18s;
 }
-.float-card--code {
-  left: 0; top: 40px; width: 250px;
-  background: var(--ink); color: #e8e8ea;
-  box-shadow: var(--shadow-float);
-  transform: rotate(-3deg);
-}
-.code-block { margin: 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.7; overflow: hidden; }
-.float-card--stack {
-  left: 24px; bottom: 0; width: 220px;
+.photo-band .loop__group { align-items: center; }
+
+.band-card { flex: none; border-radius: 16px; padding: 16px 18px; }
+.band-card--code { background: var(--ink); color: #e8e8ea; }
+.code-block { margin: 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.7; }
+.band-card--stack {
+  width: 220px;
   background: var(--white);
-  box-shadow: var(--shadow-float-soft);
-  transform: rotate(2deg);
+  box-shadow: 0 10px 30px rgba(23, 25, 28, .12), 0 0 0 1px rgba(23, 25, 28, .06);
 }
-.float-card__title { font-size: 13px; color: var(--text-3); }
+.band-card__title { font-size: 13px; color: var(--text-3); }
+.band-card .chip--sm { color: var(--ink); }
 
 @media (max-width: 560px) {
   .hero__visual { padding-top: 0; }
-  .hero__photo { max-width: none; margin-right: auto; }
-  .float-card--code { top: auto; bottom: 150px; left: -6px; width: min(250px, 78%); }
-  .float-card--stack { left: auto; right: 8px; width: min(220px, 72%); }
+  .hero__frame { max-width: none; margin-right: auto; }
 }
 
 /* ---------- 8. Marquee (tech strip) ---------- */
@@ -461,6 +467,18 @@ html:not(.js) .hero-bg { margin-top: 0; padding-top: 0; }
 .project-mini__title { font-family: var(--font-serif); font-weight: 400; font-size: 28px; line-height: 1.15; }
 .project-mini__stack { font-size: 14px; color: var(--dark-muted); }
 
+/* Carrousel infini (≥ 3 projets) */
+.project-loop {
+  --loop-gap: 24px;
+  --loop-duration: 60s; /* recalculé en JS pour ~40 px/s */
+  padding-block: 4px;
+}
+.project-loop .loop__group { align-items: stretch; }
+.project-loop .loop__item { display: flex; position: relative; } /* contient les textes .visually-hidden */
+.project-loop .loop__item > * { width: min(300px, 72vw); }
+.project-loop .loop__item > .project-card { width: min(460px, 86vw); }
+.project-loop .project-card__media { aspect-ratio: 16 / 8; }
+
 /* ---------- 11. Process ---------- */
 .step { padding: 28px; border-radius: var(--radius-lg); background: var(--card); }
 .step__num { display: block; font-family: var(--font-serif); font-size: 56px; line-height: 1; color: var(--sienna); }
@@ -553,6 +571,29 @@ html:not(.js) .hero-bg { margin-top: 0; padding-top: 0; }
 .notfound { min-height: 80vh; display: flex; flex-direction: column; justify-content: center; gap: 24px; padding-block: 80px; }
 
 /* ---------- 16. Motion ---------- */
+/* Boucle infinie : 2 groupes identiques, la piste glisse de -50 % (= un groupe).
+   La marge à droite de chaque élément (et non `gap`) garantit un raccord exact. */
+.loop {
+  overflow: hidden;
+  -webkit-mask-image: var(--loop-fade);
+  mask-image: var(--loop-fade);
+}
+.loop__track {
+  display: flex; width: max-content;
+  animation: loop var(--loop-duration, 30s) linear infinite;
+  will-change: transform;
+}
+.loop__group { display: flex; flex: none; }
+.loop__group > * { margin-right: var(--loop-gap, 16px); }
+@keyframes loop { to { transform: translateX(-50%); } }
+
+.hero__frame:hover .loop__track,
+.project-loop__track:has(.loop__item:hover),
+.project-loop__track:focus-within,
+.project-loop.is-touching .loop__track { animation-play-state: paused; }
+/* Navigation clavier : rangée figée à 0 et défilable, pour que le lien ciblé soit visible. */
+.project-loop.is-keyboard .loop__track { animation: none; }
+
 .js .reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
 .js .reveal.is-visible { opacity: 1; transform: none; }
 
@@ -560,10 +601,35 @@ html:not(.js) .hero-bg { margin-top: 0; padding-top: 0; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .js .reveal { opacity: 1; transform: none; }
+
+  .loop__track { will-change: auto; }
+  .loop__group[aria-hidden='true'], .loop .is-repeat { display: none; }
+
+  /* Photo : les deux cartes fixes, côte à côte en bas. */
+  .photo-band {
+    top: auto; bottom: 12px; transform: none;
+    padding: 0 12px;
+    -webkit-mask-image: none; mask-image: none;
+  }
+  .photo-band .loop__track { width: auto; }
+  .photo-band .loop__group { flex: 1; align-items: stretch; gap: 8px; min-width: 0; }
+  .photo-band .loop__group > * { margin-right: 0; flex: 1 1 0; min-width: 0; width: auto; }
+  .photo-band .band-card { padding: 12px; }
+  .photo-band .code-block { font-size: 11px; }
+  .photo-band .code-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  /* Projets : rangée défilable à la main. */
+  .project-loop {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    padding-inline: var(--gutter);
+    -webkit-mask-image: none; mask-image: none;
+  }
+  .project-loop .loop__item { scroll-snap-align: start; }
 }
 
 @media (max-width: 560px) {
   .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-  .stat__value { font-size: 38px; }
   .stat__label { font-size: 13px; }
 }

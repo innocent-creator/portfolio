@@ -34,6 +34,30 @@ class PublicSiteTests(TestCase):
         self.assertNotIn('id="avis"', html)
         self.assertNotIn('href="#avis"', html)
 
+    def test_project_loop_with_three_or_more(self):
+        html = self.client.get('/').content.decode()
+        self.assertIn('data-project-loop', html)
+        clone = html.split('<div class="loop__group" aria-hidden="true">')
+        # 2 boucles (photo + projets) → 2 copies décoratives
+        self.assertEqual(len(clone), 3)
+        projects_clone = clone[2].split('</section>')[0]
+        self.assertIn('tabindex="-1"', projects_clone)
+        self.assertNotIn('<a href="https://example.com/b2b" target="_blank" rel="noopener">', projects_clone)
+        # Une seule carte « Stack » lisible par les lecteurs d'écran
+        self.assertEqual(html.count('band-card--stack"'), 1)
+
+    def test_grid_when_fewer_than_three_projects(self):
+        Project.objects.exclude(titre__in=['Plateforme e-commerce B2B', 'Dashboard analytics']).update(visible=False)
+        html = self.client.get('/').content.decode()
+        self.assertNotIn('data-project-loop', html)
+        self.assertIn('grid--featured', html)
+        self.assertIn('Dashboard analytics', html)
+
+    def test_no_template_comment_leaks(self):
+        html = self.client.get('/').content.decode()
+        self.assertNotIn('{#', html)
+        self.assertNotIn('copie décorative', html)
+
     def test_minimal_admin_renders_without_empty_blocks(self):
         call_command('seed_demo', minimal=True, verbosity=0)
         html = self.client.get('/').content.decode()

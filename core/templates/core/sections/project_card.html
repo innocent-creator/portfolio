@@ -1,0 +1,33 @@
+{# Une carte projet. `clone` = copie du carrousel : liens retirés du parcours clavier. #}
+{% load i18n site_extras %}
+{% if project.en_vedette %}
+<article class="project-card project-card--{{ project.card_variant }}{% if not in_loop %} reveal{% endif %}">
+  {% if project.image %}
+  <img class="project-card__media" loading="lazy" decoding="async"
+       src="{% img_src project.image 1100 %}"
+       {% img_srcset project.image "560,840,1100" as proj_srcset %}{% if proj_srcset %}srcset="{{ proj_srcset }}" sizes="(min-width: 1024px) 560px, 90vw"{% endif %}
+       alt="{% if not clone %}{% firstof project.image_alt project.titre %}{% endif %}" width="560" height="320">
+  {% elif project.extrait_code %}
+  <div class="project-card__media mock-code" aria-hidden="true">
+    {% for line in project.extrait_code|code_lines %}<div class="code-line code-line--i{{ line.indent }}{% if line.muted %} code-line--muted{% endif %}">{{ line.text }}</div>{% endfor %}
+  </div>
+  {% else %}
+  <div class="project-card__media mock-ui" aria-hidden="true">
+    <span class="mock-ui__tile mock-ui__tile--accent"></span><span class="mock-ui__tile"></span><span class="mock-ui__tile mock-ui__tile--accent"></span>
+    <span class="mock-ui__line"></span><span class="mock-ui__line"></span><span class="mock-ui__line"></span>
+    <span class="mock-ui__bar"></span>
+  </div>
+  {% endif %}
+  <p class="project-card__label">{% translate "Projet vedette" %}</p>
+  <h3 class="project-card__title">{{ project.titre }}</h3>
+  {% if project.description %}<p class="project-card__desc">{{ project.description }}</p>{% endif %}
+  {% if project.get_stack_list %}<p class="project-card__stack">{{ project.get_stack_list|join:" · " }}</p>{% endif %}
+  {% include "core/sections/project_links.html" with small=False %}
+</article>
+{% else %}
+<article class="project-mini{% if not in_loop %} reveal{% endif %}">
+  <h3 class="project-mini__title">{{ project.titre }}</h3>
+  {% if project.get_stack_list %}<p class="project-mini__stack">{{ project.get_stack_list|join:" · " }}</p>{% endif %}
+  {% include "core/sections/project_links.html" with small=True %}
+</article>
+{% endif %}

@@ -6,48 +6,33 @@
       {% if config.projets_surtitre %}<p class="eyebrow eyebrow--dark">{{ config.projets_surtitre }}</p>{% endif %}
       {% if config.projets_titre %}<h2 class="h2 h2--dark section-title" id="work-title">{{ config.projets_titre|emphasis }}</h2>{% endif %}
     </div>
+  </div>
 
+  {% if projects_loop %}
+  {# Carrousel infini : la liste est rendue 2 fois ; la 2e copie est décorative. #}
+  <div class="project-loop loop" data-project-loop>
+    <div class="loop__track project-loop__track">
+      <div class="loop__group" role="list">
+        {% for project in projects %}<div class="loop__item" role="listitem">{% include "core/sections/project_card.html" with in_loop=True %}</div>{% endfor %}
+      </div>
+      <div class="loop__group" aria-hidden="true">
+        {% for project in projects %}<div class="loop__item">{% include "core/sections/project_card.html" with in_loop=True clone=True %}</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="container">
     {% if featured_projects %}
     <div class="grid grid--featured">
-      {% for project in featured_projects %}
-      <article class="project-card {% cycle 'project-card--peach' 'project-card--ink' %} reveal">
-        {% if project.image %}
-        <img class="project-card__media" loading="lazy" decoding="async"
-             src="{% img_src project.image 1100 %}"
-             {% img_srcset project.image "560,840,1100" as proj_srcset %}{% if proj_srcset %}srcset="{{ proj_srcset }}" sizes="(min-width: 1024px) 560px, 90vw"{% endif %}
-             alt="{% firstof project.image_alt project.titre %}" width="560" height="320">
-        {% elif project.extrait_code %}
-        <div class="project-card__media mock-code" aria-hidden="true">
-          {% for line in project.extrait_code|code_lines %}<div class="code-line code-line--i{{ line.indent }}{% if line.muted %} code-line--muted{% endif %}">{{ line.text }}</div>{% endfor %}
-        </div>
-        {% else %}
-        <div class="project-card__media mock-ui" aria-hidden="true">
-          <span class="mock-ui__tile mock-ui__tile--accent"></span><span class="mock-ui__tile"></span><span class="mock-ui__tile mock-ui__tile--accent"></span>
-          <span class="mock-ui__line"></span><span class="mock-ui__line"></span><span class="mock-ui__line"></span>
-          <span class="mock-ui__bar"></span>
-        </div>
-        {% endif %}
-        <p class="project-card__label">{% translate "Projet vedette" %}</p>
-        <h3 class="project-card__title">{{ project.titre }}</h3>
-        {% if project.description %}<p class="project-card__desc">{{ project.description }}</p>{% endif %}
-        {% if project.get_stack_list %}<p class="project-card__stack">{{ project.get_stack_list|join:" · " }}</p>{% endif %}
-        {% include "core/sections/project_links.html" %}
-      </article>
-      {% endfor %}
+      {% for project in featured_projects %}{% include "core/sections/project_card.html" %}{% endfor %}
     </div>
     {% endif %}
-
     {% if other_projects %}
     <div class="grid grid--small">
-      {% for project in other_projects %}
-      <article class="project-mini reveal">
-        <h3 class="project-mini__title">{{ project.titre }}</h3>
-        {% if project.get_stack_list %}<p class="project-mini__stack">{{ project.get_stack_list|join:" · " }}</p>{% endif %}
-        {% include "core/sections/project_links.html" with small=True %}
-      </article>
-      {% endfor %}
+      {% for project in other_projects %}{% include "core/sections/project_card.html" %}{% endfor %}
     </div>
     {% endif %}
   </div>
+  {% endif %}
 </section>
 {% endif %}

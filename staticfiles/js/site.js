@@ -48,6 +48,40 @@
     reveals.forEach((el) => io.observe(el));
   }
 
+  /* ---------- Carrousel des projets ---------- */
+  const loop = document.querySelector('[data-project-loop]');
+  if (loop) {
+    const track = loop.querySelector('.loop__track');
+    const SPEED = 40; // px par seconde
+    const setDuration = () => {
+      const distance = track.scrollWidth / 2; // un groupe = la moitié de la piste
+      if (distance) loop.style.setProperty('--loop-duration', `${(distance / SPEED).toFixed(1)}s`);
+    };
+    setDuration();
+    window.addEventListener('load', setDuration);
+    window.addEventListener('resize', setDuration, { passive: true });
+
+    // Pause pendant le toucher (mobile).
+    const touchOn = () => loop.classList.add('is-touching');
+    const touchOff = () => loop.classList.remove('is-touching');
+    loop.addEventListener('touchstart', touchOn, { passive: true });
+    loop.addEventListener('touchend', touchOff);
+    loop.addEventListener('touchcancel', touchOff);
+
+    // Focus clavier : la piste peut avoir glissé à gauche, hors d'atteinte du
+    // défilement. On la fige à 0 (classe is-keyboard) et on centre le lien ciblé ;
+    // l'animation reprend quand le focus quitte la rangée.
+    loop.addEventListener('focusin', (e) => {
+      loop.classList.add('is-keyboard');
+      e.target.scrollIntoView({ block: 'nearest', inline: 'center' });
+    });
+    loop.addEventListener('focusout', (e) => {
+      if (loop.contains(e.relatedTarget)) return;
+      loop.classList.remove('is-keyboard');
+      loop.scrollLeft = 0;
+    });
+  }
+
   /* ---------- Formulaire de contact ---------- */
   const form = document.querySelector('[data-contact-form]');
   if (!form || !window.fetch) return;

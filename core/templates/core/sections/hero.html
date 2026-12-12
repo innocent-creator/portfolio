@@ -29,29 +29,32 @@
   </div>
 
   <div class="hero__visual">
-    {% if config.photo %}
-    <img class="hero__photo"
-         src="{% img_src config.photo 880 %}"
-         {% img_srcset config.photo "440,660,880,1100" as photo_srcset %}{% if photo_srcset %}srcset="{{ photo_srcset }}" sizes="(min-width: 1024px) 440px, 90vw"{% endif %}
-         alt="{% firstof config.photo_alt config.nom_complet %}" width="440" height="550" fetchpriority="high">
-    {% else %}
-    <div class="hero__photo hero__photo--empty" aria-hidden="true">{{ config.nom_complet|first }}</div>
-    {% endif %}
+    <div class="hero__frame">
+      {% if config.photo %}
+      <img class="hero__photo"
+           src="{% img_src config.photo 880 %}"
+           {% img_srcset config.photo "440,660,880,1100" as photo_srcset %}{% if photo_srcset %}srcset="{{ photo_srcset }}" sizes="(min-width: 1024px) 440px, 90vw"{% endif %}
+           alt="{% firstof config.photo_alt config.nom_complet %}" width="440" height="550" fetchpriority="high">
+      {% else %}
+      <div class="hero__photo hero__photo--empty" aria-hidden="true">{{ config.nom_complet|first }}</div>
+      {% endif %}
 
-    {% if config.hero_code %}
-    <div class="float-card float-card--code" aria-hidden="true">
-      <pre class="code-block"><code>{% for line in config.hero_code|code_lines %}<span class="code-line code-line--i{{ line.indent }}{% if line.muted %} code-line--muted{% endif %}">{{ line.text }}</span>{% endfor %}</code></pre>
+      {% if config.hero_code or stack_skills %}
+      {# Bandeau en boucle : 2 groupes identiques, le 2e décalé de -50 % pour une boucle sans saut. #}
+      <div class="photo-band loop">
+        <div class="loop__track photo-band__track">
+          <div class="loop__group">
+            {% include "core/sections/hero_cards.html" %}
+            {% include "core/sections/hero_cards.html" with repeat=True %}
+          </div>
+          <div class="loop__group" aria-hidden="true">
+            {% include "core/sections/hero_cards.html" with repeat=True %}
+            {% include "core/sections/hero_cards.html" with repeat=True %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
     </div>
-    {% endif %}
-
-    {% if stack_skills %}
-    <div class="float-card float-card--stack">
-      {% if config.stack_titre %}<p class="float-card__title">{{ config.stack_titre }}</p>{% endif %}
-      <ul class="chips" role="list">
-        {% for skill in stack_skills %}<li class="chip chip--sm">{{ skill.nom }}</li>{% endfor %}
-      </ul>
-    </div>
-    {% endif %}
   </div>
 </div>
 </section>

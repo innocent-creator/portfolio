@@ -85,6 +85,9 @@ def _page_context(form=None):
     config = get_site_config()
     skills = list(Skill.objects.filter(en_bandeau=True) | Skill.objects.filter(stack_principale=True))
     projects = list(Project.objects.filter(visible=True))
+    # Cartes vedettes : pêche / sombre en alternance, dans l'ordre de l'admin.
+    for i, project in enumerate(p for p in projects if p.en_vedette):
+        project.card_variant = 'peach' if i % 2 == 0 else 'ink'
     testimonials = list(Testimonial.objects.filter(visible=True))
     featured_testimonial = next((t for t in testimonials if t.en_vedette), testimonials[0] if testimonials else None)
 
@@ -105,6 +108,9 @@ def _page_context(form=None):
         'featured_projects': [p for p in projects if p.en_vedette],
         'other_projects': [p for p in projects if not p.en_vedette],
         'has_projects': bool(projects),
+        'projects': projects,
+        # Carrousel infini à partir de 3 projets ; en dessous, grille classique.
+        'projects_loop': len(projects) >= 3,
         'steps': MethodStep.objects.filter(visible=True),
         'featured_testimonial': featured_testimonial,
         'other_testimonials': [t for t in testimonials if t is not featured_testimonial],

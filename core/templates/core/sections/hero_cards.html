@@ -1,0 +1,18 @@
+{% comment %}
+Une paire « carte de code + carte Stack » du bandeau défilant sur la photo.
+`repeat` = copie décorative : masquée aux lecteurs d'écran (et en mouvement réduit).
+{% endcomment %}
+{% load site_extras %}
+{% if config.hero_code %}
+<div class="band-card band-card--code{% if repeat %} is-repeat{% endif %}" aria-hidden="true">
+  <pre class="code-block"><code>{% for line in config.hero_code|code_lines %}<span class="code-line code-line--i{{ line.indent }}{% if line.muted %} code-line--muted{% endif %}">{{ line.text }}</span>{% endfor %}</code></pre>
+</div>
+{% endif %}
+{% if stack_skills %}
+<div class="band-card band-card--stack{% if repeat %} is-repeat{% endif %}"{% if repeat %} aria-hidden="true"{% endif %}>
+  {% if config.stack_titre %}<p class="band-card__title">{{ config.stack_titre }}</p>{% endif %}
+  <ul class="chips" role="list">
+    {% for skill in stack_skills %}<li class="chip chip--sm">{{ skill.nom }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
