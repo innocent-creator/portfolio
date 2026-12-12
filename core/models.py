@@ -19,6 +19,56 @@ class SiteConfig(models.Model):
     projets_realises = models.PositiveIntegerField(default=20)
     clients_satisfaits = models.PositiveIntegerField(default=15)
 
+    # ── Identité & navigation ──
+    nom_court = models.CharField('Logo (nom court)', max_length=40, blank=True,
+                                 help_text='Texte du logo, ex. « Innocent ». Le point est ajouté automatiquement.')
+    cta_nav = models.CharField('Bouton de la navigation', max_length=60, blank=True,
+                               help_text='Ex. « Démarrer un projet ». Vide = bouton masqué.')
+    disponible = models.BooleanField('Disponible pour de nouveaux projets', default=True)
+    texte_disponibilite = models.CharField('Texte du badge de disponibilité', max_length=120, blank=True)
+
+    # ── Hero ──
+    hero_titre = models.CharField('Grand titre', max_length=200, blank=True,
+                                  help_text='Entourez un mot d’astérisques pour le mettre en italique : *produits web*.')
+    hero_cta_principal = models.CharField('Bouton principal', max_length=60, blank=True,
+                                          help_text='Mène à la section Projets. Ex. « Voir mes projets → ».')
+    hero_cta_secondaire = models.CharField('Bouton secondaire', max_length=60, blank=True,
+                                           help_text='Ex. « Réserver un appel ».')
+    lien_appel = models.URLField('Lien du bouton secondaire', blank=True,
+                                 help_text='Ex. lien Calendly. Vide = mène au formulaire de contact.')
+    label_annees = models.CharField('Libellé — années', max_length=60, blank=True, help_text='Ex. « ans d’expérience »')
+    label_projets = models.CharField('Libellé — projets', max_length=60, blank=True, help_text='Ex. « projets réalisés »')
+    label_clients = models.CharField('Libellé — clients', max_length=60, blank=True, help_text='Ex. « clients satisfaits »')
+    photo_alt = models.CharField('Texte alternatif de la photo', max_length=150, blank=True)
+    hero_code = models.TextField('Extrait de code (carte flottante)', blank=True,
+                                 help_text='Quelques lignes. Vide = carte masquée.')
+    stack_titre = models.CharField('Titre de la carte « Stack »', max_length=60, blank=True,
+                                   help_text='Les technologies viennent des compétences cochées « Stack principale ».')
+
+    # ── Sections ──
+    apropos_surtitre = models.CharField('À propos — surtitre', max_length=60, blank=True)
+    apropos_titre = models.CharField('À propos — titre', max_length=200, blank=True,
+                                     help_text='*mot* = italique. Le texte vient du champ « bio » (une ligne vide = nouveau paragraphe).')
+    services_titre = models.CharField('Services — titre', max_length=200, blank=True)
+    services_intro = models.CharField('Services — introduction', max_length=250, blank=True)
+    projets_surtitre = models.CharField('Projets — surtitre', max_length=60, blank=True)
+    projets_titre = models.CharField('Projets — titre', max_length=200, blank=True, help_text='*mot* = italique.')
+    methode_titre = models.CharField('Méthode — titre', max_length=200, blank=True)
+    contact_titre = models.CharField('Contact — titre', max_length=200, blank=True, help_text='*mot* = italique.')
+    contact_texte = models.CharField('Contact — texte', max_length=250, blank=True)
+    footer_texte = models.CharField('Texte du pied de page', max_length=200, blank=True)
+
+    # ── Plateformes freelance ──
+    upwork = models.URLField(blank=True)
+    malt = models.URLField(blank=True)
+    fiverr = models.URLField(blank=True)
+
+    # ── SEO ──
+    meta_titre = models.CharField('Titre de la page (SEO)', max_length=70, blank=True)
+    meta_description = models.CharField('Meta description (SEO)', max_length=170, blank=True)
+    og_image = models.ImageField('Image de partage (Open Graph)', upload_to='seo/', blank=True, null=True,
+                                 help_text='1200×630 conseillé. Vide = photo de profil.')
+
     class Meta:
         verbose_name = 'Configuration du site'
         verbose_name_plural = 'Configuration du site'
@@ -46,6 +96,8 @@ class Skill(models.Model):
     categorie = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='backend')
     icone = models.CharField(max_length=100, blank=True, help_text='Classe CSS ou emoji')
     ordre = models.PositiveIntegerField(default=0)
+    en_bandeau = models.BooleanField('Dans le bandeau', default=False)
+    stack_principale = models.BooleanField('Stack principale (hero)', default=False)
 
     class Meta:
         ordering = ['ordre', 'nom']
@@ -67,6 +119,10 @@ class Project(models.Model):
     visible = models.BooleanField(default=True)
     date_creation = models.DateField(auto_now_add=True)
     en_vedette = models.BooleanField(default=False)
+    lien_etude_de_cas = models.URLField('Lien étude de cas', blank=True)
+    image_alt = models.CharField('Texte alternatif de l’image', max_length=150, blank=True)
+    extrait_code = models.TextField('Extrait de code (si pas d’image)', blank=True,
+                                    help_text='Projet vedette sans image : rempli = illustration « code », vide = illustration « interface ».')
 
     class Meta:
         ordering = ['ordre', '-date_creation']
@@ -77,7 +133,7 @@ class Project(models.Model):
         return self.titre
 
     def get_stack_list(self):
-        return [s.strip() for s in self.stack.split(',')]
+        return [s.strip() for s in self.stack.split(',') if s.strip()]
 
 
 class Service(models.Model):
@@ -107,9 +163,12 @@ class Testimonial(models.Model):
     )
     visible = models.BooleanField(default=True)
     date_ajout = models.DateField(auto_now_add=True)
+    entreprise = models.CharField(max_length=150, blank=True)
+    en_vedette = models.BooleanField('En vedette (grand format)', default=False)
+    ordre = models.PositiveIntegerField(default=0)
 
     class Meta:
-        ordering = ['-date_ajout']
+        ordering = ['ordre', '-date_ajout']
         verbose_name = 'Témoignage'
         verbose_name_plural = 'Témoignages'
 
@@ -123,10 +182,40 @@ class Testimonial(models.Model):
         return range(5 - self.note)
 
 
+class MethodStep(models.Model):
+    titre = models.CharField(max_length=100)
+    texte = models.TextField()
+    ordre = models.PositiveIntegerField(default=0)
+    visible = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['ordre', 'pk']
+        verbose_name = 'Étape de méthode'
+        verbose_name_plural = 'Étapes de méthode'
+
+    def __str__(self):
+        return self.titre
+
+
+class BudgetRange(models.Model):
+    libelle = models.CharField('Libellé', max_length=100, help_text='Ex. « 1 000 – 3 000 € »')
+    ordre = models.PositiveIntegerField(default=0)
+    visible = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['ordre', 'pk']
+        verbose_name = 'Fourchette de budget'
+        verbose_name_plural = 'Fourchettes de budget'
+
+    def __str__(self):
+        return self.libelle
+
+
 class ContactMessage(models.Model):
     nom = models.CharField(max_length=100)
     email = models.EmailField()
     sujet = models.CharField(max_length=200, blank=True)
+    budget = models.CharField(max_length=100, blank=True)
     message = models.TextField()
     date = models.DateTimeField(auto_now_add=True)
     lu = models.BooleanField(default=False)
