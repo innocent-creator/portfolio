@@ -77,6 +77,35 @@ class PublicSiteTests(TestCase):
         self.assertIn('href="https://wa.me/22900000000"', footer)
         self.assertIn(f'© {timezone.now().year} Innocent ATCHA</p>', footer)
 
+    def _avis(self):
+        return self.client.get('/').content.decode().split('id="avis"')[1].split('</section>')[0]
+
+    def test_testimonials_layout_follows_count(self):
+        html = self._avis()
+        self.assertIn('quotes quotes--three', html)
+        self.assertNotIn('quotes-more', html)
+        self.assertIn('<em>clients</em>', html)
+        self.assertIn('href="https://example.com/" target="_blank" rel="noopener">TechBenin Solutions</a>', html)
+        self.assertIn('Projet : Plateforme e-commerce B2B', html)
+        self.assertIn('>KA</span>', html)  # initiales sans photo
+        Testimonial.objects.create(nom_client='Ada Lovelace', poste='CTO', texte='Bien.', ordre=9)
+        self.assertIn('quotes-more', self._avis())
+        Testimonial.objects.exclude(en_vedette=True).exclude(nom_client='Ada Lovelace').update(visible=False)
+        self.assertIn('quotes quotes--two', self._avis())
+        Testimonial.objects.filter(nom_client='Ada Lovelace').update(visible=False)
+        self.assertIn('quotes quotes--one', self._avis())
+
+    def test_testimonial_length_validation(self):
+        from django.core.exceptions import ValidationError
+        t = Testimonial(nom_client='X', poste='Y', texte='a' * 250, en_vedette=False)
+        with self.assertRaises(ValidationError):
+            t.full_clean()
+        t.en_vedette = True
+        t.full_clean()  # 250 ≤ 280
+        t.texte = 'a' * 281
+        with self.assertRaises(ValidationError):
+            t.full_clean()
+
     def test_about_fact_card(self):
         about = self.client.get('/').content.decode().split('id="about"')[1].split('</section>')[0]
         for value in ('Basé au Bénin', 'Français · Anglais', 'Disponible', 'GMT+1', '3+ ans', 'Django · FastAPI'):

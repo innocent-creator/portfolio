@@ -49,6 +49,8 @@ SITE = {
     'projets_surtitre': 'Projets sélectionnés',
     'projets_titre': 'Des problèmes réels, *des solutions qui tournent.*',
     'methode_titre': 'Comment on travaille ensemble',
+    'avis_surtitre': 'Avis clients',
+    'avis_titre': 'Ce qu’en disent mes *clients*',
     'contact_titre': 'Un projet en tête ? *Parlons-en.*',
     'contact_texte': 'Réponse sous 24 h. Premier appel gratuit, sans engagement.',
     'email': 'contact@example.com',
@@ -167,8 +169,11 @@ class Command(BaseCommand):
             )
         MethodStep.objects.bulk_create(MethodStep(titre=t, texte=x, ordre=i) for i, (t, x) in enumerate(STEPS, 1))
         for i, (nom, poste, ent, vedette, texte) in enumerate(TESTIMONIALS, 1):
-            Testimonial.objects.create(nom_client=nom, poste=poste, entreprise=ent, en_vedette=vedette,
-                                       texte=texte, ordre=i)
+            Testimonial.objects.create(
+                nom_client=nom, poste=poste, entreprise=ent, en_vedette=vedette, texte=texte, ordre=i,
+                company_url='https://example.com/' if i == 1 else '',
+                project=Project.objects.filter(en_vedette=True).first() if i == 1 else None,
+            )
         BudgetRange.objects.bulk_create(BudgetRange(libelle=b, ordre=i) for i, b in enumerate(BUDGETS, 1))
         if options['verbosity']:
             self.stdout.write(self.style.SUCCESS('Jeu de démonstration complet chargé.'))

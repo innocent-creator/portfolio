@@ -38,7 +38,8 @@ class SiteConfigAdmin(admin.ModelAdmin):
                            'd’expérience et compétences « stack principale ». Un champ vide masque sa ligne.',
         }),
         ('Sections', {
-            'fields': ('services_titre', 'services_intro', 'projets_surtitre', 'projets_titre', 'methode_titre'),
+            'fields': ('services_titre', 'services_intro', 'projets_surtitre', 'projets_titre', 'methode_titre',
+                       'avis_surtitre', 'avis_titre'),
         }),
         ('Contact & réseaux', {
             'fields': (
@@ -199,7 +200,9 @@ class TestimonialAdmin(admin.ModelAdmin):
     list_per_page = 20
     fieldsets = (
         ('Témoignage', {
-            'fields': ('texte', 'nom_client', 'poste', 'entreprise', 'photo'),
+            'fields': ('texte', 'nom_client', 'poste', 'entreprise', 'company_url', 'photo', 'project'),
+            'description': 'Citation : 280 caractères max en vedette, 220 sinon. '
+                           '1 avis = carte centrée, 2 = deux colonnes, 3 et plus = vedette à gauche.',
         }),
         ('Affichage', {
             'fields': ('visible', 'en_vedette', 'ordre', 'note'),

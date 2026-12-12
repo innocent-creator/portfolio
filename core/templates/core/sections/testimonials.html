@@ -1,19 +1,24 @@
-{% load i18n %}
+{% load i18n site_extras %}
 {% if featured_testimonial %}
-<section id="avis" class="section" aria-label="{% translate 'Avis clients' %}">
-  <div class="container grid grid--quotes">
-    {% with t=featured_testimonial %}
-    <figure class="quote quote--featured reveal">
-      <blockquote class="quote__text">« {{ t.texte }} »</blockquote>
-      {% include "core/sections/testimonial_author.html" %}
-    </figure>
-    {% endwith %}
-    {% for t in other_testimonials %}
-    <figure class="quote quote--card reveal">
-      <blockquote class="quote__text">« {{ t.texte }} »</blockquote>
-      {% include "core/sections/testimonial_author.html" %}
-    </figure>
-    {% endfor %}
+<section id="avis" class="section"{% if config.avis_titre %} aria-labelledby="avis-title"{% else %} aria-label="{% translate 'Avis clients' %}"{% endif %}>
+  <div class="container">
+    {% if config.avis_surtitre or config.avis_titre %}
+    <div class="section-title reveal">
+      {% if config.avis_surtitre %}<p class="eyebrow">{{ config.avis_surtitre }}</p>{% endif %}
+      {% if config.avis_titre %}<h2 class="h2" id="avis-title">{{ config.avis_titre|emphasis }}</h2>{% endif %}
+    </div>
+    {% endif %}
+
+    {# 1 avis : carte centrée · 2 : deux colonnes égales · 3+ : vedette à gauche sur 2 rangées. #}
+    <div class="quotes quotes--{{ testimonials_layout }}">
+      {% include "core/sections/testimonial_card.html" with t=featured_testimonial featured=True %}
+      {% for t in side_testimonials %}{% include "core/sections/testimonial_card.html" %}{% endfor %}
+    </div>
+    {% if more_testimonials %}
+    <div class="quotes-more">
+      {% for t in more_testimonials %}{% include "core/sections/testimonial_card.html" %}{% endfor %}
+    </div>
+    {% endif %}
   </div>
 </section>
 {% endif %}
