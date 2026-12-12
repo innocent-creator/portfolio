@@ -25,9 +25,9 @@ class SiteConfigAdmin(admin.ModelAdmin):
         }),
         ('Statistiques', {
             'fields': (
-                ('annees_experience', 'label_annees'),
-                ('projets_realises', 'label_projets'),
-                ('clients_satisfaits', 'label_clients'),
+                'annees_experience', 'label_annees',
+                'projets_realises', 'label_projets',
+                'clients_satisfaits', 'label_clients',
             ),
             'description': 'Une statistique s’affiche si son nombre est supérieur à 0 et son libellé rempli.',
         }),
