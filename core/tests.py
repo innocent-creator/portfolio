@@ -1,3 +1,101 @@
-from django.test import TestCase
+from django.core.management import call_command
+from django.test import Client, TestCase, override_settings
 
-# Create your tests here.
+from .models import BudgetRange, ContactMessage, Project, Testimonial
+from .templatetags.site_extras import emphasis, img_src
+
+TEST_SETTINGS = dict(SECURE_SSL_REDIRECT=False, STORAGES={
+    'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+})
+
+
+@override_settings(**TEST_SETTINGS)
+class PublicSiteTests(TestCase):
+    def setUp(self):
+        call_command('seed_demo', verbosity=0)
+
+    def test_home_renders_all_sections(self):
+        html = self.client.get('/').content.decode()
+        for anchor in ('id="top"', 'id="about"', 'id="services"', 'id="work"', 'id="process"',
+                       'id="avis"', 'id="contact"', 'class="marquee"'):
+            self.assertIn(anchor, html)
+        self.assertIn('<em>produits web</em>', html)
+        self.assertNotIn('href="#"', html)
+        self.assertNotIn('id="loader"', html)
+
+    def test_unpublished_project_hidden(self):
+        Project.objects.filter(titre='Système de réservation').update(visible=False)
+        self.assertNotContains(self.client.get('/'), 'Système de réservation')
+
+    def test_testimonials_section_hidden_when_none_published(self):
+        Testimonial.objects.update(visible=False)
+        html = self.client.get('/').content.decode()
+        self.assertNotIn('id="avis"', html)
+        self.assertNotIn('href="#avis"', html)
+
+    def test_minimal_admin_renders_without_empty_blocks(self):
+        call_command('seed_demo', minimal=True, verbosity=0)
+        html = self.client.get('/').content.decode()
+        self.assertEqual(self.client.get('/').status_code, 200)
+        for absent in ('id="about"', 'id="services"', 'id="avis"', 'id="process"', 'class="badge"',
+                       'class="stats"', 'marquee', 'float-card', 'href="#"', 'name="budget"'):
+            self.assertNotIn(absent, html)
+        self.assertIn('Projet seul', html)
+
+
+@override_settings(**TEST_SETTINGS)
+class ContactFormTests(TestCase):
+    def setUp(self):
+        call_command('seed_demo', verbosity=0)
+        self.client = Client(enforce_csrf_checks=True)
+        self.token = self._token()
+
+    def _token(self):
+        self.client.get('/')
+        return self.client.cookies['csrftoken'].value
+
+    def _post(self, data, json=False):
+        headers = {'HTTP_ACCEPT': 'application/json'} if json else {}
+        return self.client.post('/contact/', {'csrfmiddlewaretoken': self.token, **data}, **headers)
+
+    def test_valid_message_saved_with_budget(self):
+        budget = BudgetRange.objects.first().libelle
+        r = self._post({'nom': 'Ada', 'email': 'ada@example.com', 'budget': budget,
+                        'message': 'Une app de réservation.'})
+        self.assertRedirects(r, '/#contact', fetch_redirect_response=False)
+        msg = ContactMessage.objects.get()
+        self.assertEqual(msg.budget, budget)
+        self.assertContains(self.client.get('/'), 'votre message est bien parti')
+
+    def test_json_errors(self):
+        r = self._post({'nom': '', 'email': 'pas-un-email', 'message': 'court'}, json=True)
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(set(r.json()['errors']), {'nom', 'email', 'message'})
+        self.assertFalse(ContactMessage.objects.exists())
+
+    def test_unknown_budget_rejected(self):
+        r = self._post({'nom': 'Ada', 'email': 'ada@example.com', 'budget': '1 M€',
+                        'message': 'Une app de réservation.'}, json=True)
+        self.assertIn('budget', r.json()['errors'])
+
+    def test_honeypot_not_saved(self):
+        r = self._post({'nom': 'Bot', 'email': 'bot@example.com', 'website': 'spam',
+                        'message': 'Achetez maintenant !!!'}, json=True)
+        self.assertTrue(r.json()['success'])
+        self.assertFalse(ContactMessage.objects.exists())
+
+    def test_csrf_required(self):
+        r = Client(enforce_csrf_checks=True).post('/contact/', {'nom': 'x'})
+        self.assertEqual(r.status_code, 403)
+
+
+class FilterTests(TestCase):
+    def test_emphasis_escapes_html(self):
+        self.assertEqual(emphasis('<b>Des</b> *résultats*'), '&lt;b&gt;Des&lt;/b&gt; <em>résultats</em>')
+
+    def test_cloudinary_transform(self):
+        class Img:
+            url = 'https://res.cloudinary.com/demo/image/upload/v1/media/p.jpg'
+        self.assertEqual(img_src(Img(), 400),
+                         'https://res.cloudinary.com/demo/image/upload/w_400,c_limit,f_auto,q_auto/v1/media/p.jpg')
