@@ -88,9 +88,23 @@ STATICFILES_DIRS = []  # core/static/ est trouvé automatiquement via AppDirecto
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Cloudinary : python-decouple lit .env sans l'exporter dans os.environ, or
+# django-cloudinary-storage ne regarde que CLOUDINARY_STORAGE ou os.environ.
+# On construit donc le dictionnaire explicitement (marche en local et sur Vercel).
+CLOUDINARY_STORAGE = {
+    'CLOUD_NAME': config('CLOUDINARY_CLOUD_NAME', default=''),
+    'API_KEY': config('CLOUDINARY_API_KEY', default=''),
+    'API_SECRET': config('CLOUDINARY_API_SECRET', default=''),
+}
+USE_CLOUDINARY = all(CLOUDINARY_STORAGE.values())
+
 STORAGES = {
     'default': {
-        'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage',
+        # Sans identifiants Cloudinary (dev hors ligne, tests) : fichiers dans MEDIA_ROOT.
+        'BACKEND': (
+            'cloudinary_storage.storage.MediaCloudinaryStorage' if USE_CLOUDINARY
+            else 'django.core.files.storage.FileSystemStorage'
+        ),
     },
     'staticfiles': {
         'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
