@@ -168,7 +168,7 @@ JAZZMIN_SETTINGS = {
     "default_icon_children": "fas fa-circle",
     "related_modal_active":  True,
     "custom_css": "admin/css/steep-admin.css",
-    "custom_js":  None,
+    "custom_js":  "admin/js/steep-admin.js",
     "use_google_fonts_cdn": False,
     "show_ui_builder": False,
     "changeform_format": "horizontal_tabs",

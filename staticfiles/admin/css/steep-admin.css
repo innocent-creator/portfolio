@@ -892,10 +892,83 @@ input[type="radio"] {
     color: var(--paper);
   }
 
-  /* --- Preview images (inline-styled fixed px widths in admin.py) ------- */
-  .app-content img {
+  /* --- ClearableFileInput widget (Django's own <p class="file-upload">
+     "Currently: <a>…</a> [clear] <br> Changed: <input type=file>" markup —
+     one <p> with three unlabelled text nodes between its children, so we
+     can't restructure the DOM, only how each piece lays out). Turn it into
+     three clean stacked lines: filename (ellipsis, title set via JS for the
+     full name), clear-checkbox row, and the upload button. ------------- */
+  p.file-upload {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+  }
+  p.file-upload > a {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  p.file-upload .clearable-file-input {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+  }
+  p.file-upload .clearable-file-input label {
+    cursor: pointer;
+    padding: .4rem .25rem;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  p.file-upload .clearable-file-input input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+  }
+  p.file-upload br {
+    display: none; /* line breaks now come from flex-direction: column */
+  }
+
+  /* --- Preview images (inline-styled fixed px widths in admin.py) -------
+     Scoped to change-form readonly previews (.form-group img) only — NOT
+     every .app-content img. The changelist's own small thumbnails
+     (image_thumb, photo_thumb, 36-48px) live inside a table cell; forcing
+     max-width:100% on those let the table's auto layout algorithm shrink
+     the column (and the image with it) down to a sliver, since the image
+     no longer supplied a min-content floor. They're already tiny enough to
+     never overflow, and the changelist table already scrolls horizontally
+     in its own container — so leave them alone entirely.
+     `height: auto` used to clobber EVERY <img>'s inline height, including
+     the fixed-size circular avatars (photo_preview) — width stayed at its
+     inline 100px/36px but height collapsed to the source image's own
+     intrinsic ratio, squashing the circle into an oval. Only constrain
+     width; an image with no inline height (Project.image_preview, which
+     only sets max-height) already resolves to the correct auto height. */
+  .form-group img {
     max-width: 100% !important;
-    height: auto !important;
+  }
+  /* Circular avatar previews (admin.py sets border-radius:50% inline on
+     every one — photo_preview, photo_thumb, any future one): pin a true
+     1:1 box regardless of the source image's own aspect ratio. Scoped the
+     same way, but also applies in the changelist (photo_thumb circles
+     there are small enough that shrinking never kicks in). */
+  .app-content img[style*="border-radius:50%"],
+  .app-content img[style*="border-radius: 50%"] {
+    aspect-ratio: 1 !important;
+    object-fit: cover !important;
+    flex-shrink: 0;
+  }
+  /* Jazzmin's own main.css gives every .readonly field an input-shaped box
+     (padding, mist background, hairline border) so plain readonly text
+     reads consistently with the other fields — appropriate for text, but
+     oversized/empty around a small avatar preview. Shrink it to the image
+     instead, for any readonly field whose only content is an <img>. */
+  .readonly:has(> img:only-child) {
+    display: inline-block;
+    width: fit-content;
+    padding: .5rem;
   }
 
   /* --- Horizontal-tab headers: scroll, never wrap/overflow the page ----- */
