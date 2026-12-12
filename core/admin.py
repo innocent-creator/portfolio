@@ -1,7 +1,9 @@
 from django.contrib import admin
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
-from .models import SiteConfig, Skill, Project, Service, Testimonial, ContactMessage
+from .models import (
+    SiteConfig, Skill, Project, Service, Testimonial, ContactMessage, MethodStep, BudgetRange,
+)
 
 
 # ── SiteConfig ────────────────────────────────────────────────────────
@@ -9,16 +11,43 @@ from .models import SiteConfig, Skill, Project, Service, Testimonial, ContactMes
 class SiteConfigAdmin(admin.ModelAdmin):
     fieldsets = (
         ('Identité', {
-            'fields': ('nom_complet', 'titre', 'phrase_accroche', 'bio', 'photo', 'photo_preview'),
+            'fields': ('nom_complet', 'nom_court', 'titre', 'photo', 'photo_preview', 'photo_alt', 'cv'),
         }),
-        ('Localisation & langues', {
-            'fields': ('localisation', 'langues'),
-        }),
-        ('Liens & contact', {
-            'fields': ('email', 'github', 'linkedin', 'twitter', 'cv'),
+        ('Hero', {
+            'fields': (
+                'disponible', 'texte_disponibilite', 'cta_nav',
+                'hero_titre', 'phrase_accroche',
+                'hero_cta_principal', 'hero_cta_secondaire', 'lien_appel',
+                'hero_code', 'stack_titre',
+            ),
+            'description': 'Pour mettre un mot en italique, entourez-le d’astérisques : *produits web*. '
+                           'Un champ vide masque l’élément correspondant.',
         }),
         ('Statistiques', {
-            'fields': ('annees_experience', 'projets_realises', 'clients_satisfaits'),
+            'fields': (
+                ('annees_experience', 'label_annees'),
+                ('projets_realises', 'label_projets'),
+                ('clients_satisfaits', 'label_clients'),
+            ),
+            'description': 'Une statistique s’affiche si son nombre est supérieur à 0 et son libellé rempli.',
+        }),
+        ('À propos', {
+            'fields': ('apropos_surtitre', 'apropos_titre', 'bio', 'localisation', 'langues'),
+            'description': 'Bio : laissez une ligne vide entre deux paragraphes.',
+        }),
+        ('Sections', {
+            'fields': ('services_titre', 'services_intro', 'projets_surtitre', 'projets_titre', 'methode_titre'),
+        }),
+        ('Contact & réseaux', {
+            'fields': (
+                'contact_titre', 'contact_texte', 'email',
+                'github', 'linkedin', 'twitter', 'upwork', 'malt', 'fiverr',
+                'footer_texte',
+            ),
+        }),
+        ('SEO', {
+            'fields': ('meta_titre', 'meta_description', 'og_image'),
+            'description': 'Titre vide = « Nom complet — Titre ». Description vide = phrase d’accroche.',
         }),
     )
     readonly_fields = ('photo_preview',)
@@ -43,9 +72,9 @@ class SiteConfigAdmin(admin.ModelAdmin):
 # ── Skill ─────────────────────────────────────────────────────────────
 @admin.register(Skill)
 class SkillAdmin(admin.ModelAdmin):
-    list_display    = ('nom', 'categorie', 'pourcentage_bar', 'icone', 'ordre')
-    list_editable   = ('ordre',)
-    list_filter     = ('categorie',)
+    list_display    = ('nom', 'categorie', 'pourcentage_bar', 'en_bandeau', 'stack_principale', 'ordre')
+    list_editable   = ('en_bandeau', 'stack_principale', 'ordre')
+    list_filter     = ('categorie', 'en_bandeau', 'stack_principale')
     list_per_page   = 25
     ordering        = ('ordre',)
     search_fields   = ('nom',)
@@ -74,12 +103,16 @@ class ProjectAdmin(admin.ModelAdmin):
     fieldsets = (
         ('Infos', {
             'fields': ('titre', 'description', 'stack'),
+            'description': 'Description : une ou deux phrases. Stack : technologies séparées par des virgules.',
         }),
-        ('Image', {
-            'fields': ('image', 'image_preview'),
+        ('Visuel', {
+            'fields': ('image', 'image_preview', 'image_alt', 'extrait_code'),
+            'description': 'Sans image, un projet vedette affiche une illustration : '
+                           '« code » si un extrait est saisi, sinon « interface ».',
         }),
         ('Liens', {
-            'fields': ('lien_github', 'lien_demo'),
+            'fields': ('lien_etude_de_cas', 'lien_demo', 'lien_github'),
+            'description': 'Seuls les liens renseignés sont affichés.',
         }),
         ('Paramètres', {
             'fields': ('ordre', 'visible', 'en_vedette', 'date_creation'),
@@ -129,10 +162,20 @@ class ServiceAdmin(admin.ModelAdmin):
 # ── Testimonial ───────────────────────────────────────────────────────
 @admin.register(Testimonial)
 class TestimonialAdmin(admin.ModelAdmin):
-    list_display  = ('photo_thumb', 'nom_client', 'poste', 'stars_display', 'visible', 'date_ajout')
-    list_editable = ('visible',)
-    list_filter   = ('note', 'visible')
+    list_display  = ('photo_thumb', 'nom_client', 'poste', 'entreprise', 'en_vedette', 'visible', 'ordre')
+    list_editable = ('en_vedette', 'visible', 'ordre')
+    list_filter   = ('visible', 'en_vedette')
     list_per_page = 20
+    fieldsets = (
+        ('Témoignage', {
+            'fields': ('texte', 'nom_client', 'poste', 'entreprise', 'photo'),
+        }),
+        ('Affichage', {
+            'fields': ('visible', 'en_vedette', 'ordre', 'note'),
+            'description': 'Le premier témoignage « en vedette » s’affiche en grand. '
+                           'Aucun témoignage visible = section masquée.',
+        }),
+    )
 
     def photo_thumb(self, obj):
         if obj.photo:
@@ -158,19 +201,35 @@ class TestimonialAdmin(admin.ModelAdmin):
     stars_display.short_description = 'Note'
 
 
+# ── MethodStep ────────────────────────────────────────────────────────
+@admin.register(MethodStep)
+class MethodStepAdmin(admin.ModelAdmin):
+    list_display  = ('titre', 'texte', 'visible', 'ordre')
+    list_editable = ('visible', 'ordre')
+    list_per_page = 20
+
+
+# ── BudgetRange ───────────────────────────────────────────────────────
+@admin.register(BudgetRange)
+class BudgetRangeAdmin(admin.ModelAdmin):
+    list_display  = ('libelle', 'visible', 'ordre')
+    list_editable = ('visible', 'ordre')
+    list_per_page = 20
+
+
 # ── ContactMessage ────────────────────────────────────────────────────
 @admin.register(ContactMessage)
 class ContactMessageAdmin(admin.ModelAdmin):
-    list_display    = ('statut_badge', 'nom', 'email_link', 'sujet_preview', 'date')
-    list_filter     = ('lu',)
+    list_display    = ('statut_badge', 'nom', 'email_link', 'budget', 'sujet_preview', 'date')
+    list_filter     = ('lu', 'budget')
     search_fields   = ('nom', 'email', 'sujet', 'message')
-    readonly_fields = ('nom', 'email', 'sujet', 'message', 'date')
+    readonly_fields = ('nom', 'email', 'budget', 'sujet', 'message', 'date')
     list_per_page   = 20
     actions         = ['marquer_lu', 'marquer_non_lu']
 
     fieldsets = (
         ('Expéditeur', {
-            'fields': ('nom', 'email', 'date'),
+            'fields': ('nom', 'email', 'budget', 'date'),
         }),
         ('Message', {
             'fields': ('sujet', 'message'),

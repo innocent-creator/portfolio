@@ -149,7 +149,9 @@ JAZZMIN_SETTINGS = {
         "core.Project",
         "core.Skill",
         "core.Service",
+        "core.MethodStep",
         "core.Testimonial",
+        "core.BudgetRange",
         "core.ContactMessage",
     ],
     "icons": {
@@ -162,6 +164,8 @@ JAZZMIN_SETTINGS = {
         "core.Project":          "fas fa-rocket",
         "core.Service":          "fas fa-briefcase",
         "core.Testimonial":      "fas fa-star",
+        "core.MethodStep":       "fas fa-list-ol",
+        "core.BudgetRange":      "fas fa-coins",
         "core.ContactMessage":   "fas fa-envelope",
     },
     "default_icon_parents":  "fas fa-chevron-circle-right",
@@ -173,7 +177,7 @@ JAZZMIN_SETTINGS = {
     "show_ui_builder": False,
     "changeform_format": "horizontal_tabs",
     "changeform_format_overrides": {
-        "core.SiteConfig": "collapsible",
+        "core.SiteConfig": "horizontal_tabs",
     },
     "language_chooser": False,
 }
