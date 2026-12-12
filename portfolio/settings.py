@@ -15,8 +15,10 @@ INSTALLED_APPS = [
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
-    'cloudinary_storage',
+    # Après staticfiles : sinon le collectstatic de cloudinary_storage remplace celui de
+    # Django et ne copie aucun fichier (les statiques restent servis par WhiteNoise).
     'django.contrib.staticfiles',
+    'cloudinary_storage',
     'rest_framework',
     'corsheaders',
     'cloudinary',

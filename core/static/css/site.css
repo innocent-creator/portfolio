@@ -40,35 +40,27 @@
   --container: 1200px;
   --gutter: 24px;
   --section-y: clamp(72px, 10vw, 120px);
-  --header-h: 84px;
+  --header-h: 88px; /* pilule de 64px + 12px au-dessus + marge */
 
   --shadow-float: 0 20px 40px rgba(23, 25, 28, .18);
   --shadow-float-soft: 0 10px 30px rgba(23, 25, 28, .12), 0 0 0 1px rgba(23, 25, 28, .06);
   --ease: cubic-bezier(.2, .7, .2, 1);
 
-  --page-bg: #e6e9f8;
-  --page-gradient:
-    radial-gradient(55% 60% at 12% 0%, #c9d3f5 0%, rgba(201, 211, 245, 0) 70%),
-    radial-gradient(45% 50% at 92% 18%, #dbd2f3 0%, rgba(219, 210, 243, 0) 72%),
-    radial-gradient(45% 45% at 75% 100%, rgba(246, 205, 182, .55) 0%, rgba(246, 205, 182, 0) 70%),
-    linear-gradient(180deg, #e3e7f7 0%, #e8eaf9 100%);
+  /* Fond de page : bleu lavande presque uni, plus lumineux au centre-haut. */
+  --page-bg: #dfe4f6;
   --line-on-bg: rgba(23, 25, 28, .10);
-  --glass: rgba(255, 255, 255, .6);
-  --glass-border: 1px solid rgba(255, 255, 255, .7);
-  --glass-blur: blur(12px);
+  /* Cartes posées sur le fond */
+  --surface: rgba(255, 255, 255, .75);
+  --surface-border: 1px solid rgba(255, 255, 255, .9);
 
   --loop-fade: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
-}
-/* Mobile : le flou coûte des images pendant le scroll (mesuré, CPU ×4) pour un gain
-   quasi nul sur un dégradé uni → blanc à 80 % sans flou. */
-@media (max-width: 760px) {
-  :root { --glass: rgba(255, 255, 255, .8); --glass-blur: none; }
 }
 
 /* ---------- 2. Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
+  background: var(--page-bg);
   scroll-behavior: smooth;
   scroll-padding-top: var(--header-h);
   -webkit-text-size-adjust: 100%;
@@ -76,7 +68,11 @@ html {
 
 body {
   margin: 0;
-  background: var(--page-bg);
+  background:
+    radial-gradient(70% 55% at 50% 0%, #eef1fb 0%, rgba(238, 241, 251, 0) 70%),
+    radial-gradient(120% 100% at 50% 50%, rgba(223, 228, 246, 0) 60%, #d3daf2 100%),
+    var(--page-bg);
+  background-attachment: scroll;
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 17px;
@@ -85,14 +81,8 @@ body {
   overflow-x: clip;
 }
 
-/* Fond unique de la page : couche fixe derrière tout le contenu.
-   (`background-attachment: fixed` est ignoré par Safari iOS.) */
-body::before {
-  content: '';
-  position: fixed; inset: 0; z-index: -1;
-  pointer-events: none;
-  background: var(--page-gradient);
-}
+/* Aucun conteneur intermédiaire ne masque le fond de page. */
+main, .section:not(.section--dark), .marquee { background: transparent; }
 
 img { display: block; max-width: 100%; height: auto; }
 h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
@@ -220,13 +210,12 @@ a:hover { color: var(--sienna); }
 .chips { display: flex; flex-wrap: wrap; gap: 12px; }
 .chip {
   padding: 10px 18px; border-radius: var(--radius-pill);
-  background: var(--glass); border: var(--glass-border);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  background: var(--surface); border: var(--surface-border);
   font-size: 15px; color: var(--ink);
 }
 .chip--sm { padding: 4px 10px; font-size: 12px; }
 .band-card .chips { gap: 6px; margin-top: 10px; }
-.band-card .chip { background: var(--card); border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.band-card .chip { background: var(--card); border-color: transparent; }
 
 /* Availability badge */
 .badge {
@@ -252,23 +241,22 @@ a:hover { color: var(--sienna); }
 .code-line--i3 { padding-left: 6ch; }
 
 /* ---------- 6. Header / navigation ---------- */
+/* Menu : pilule blanche translucide qui flotte au-dessus du fond. */
 .site-header {
   position: sticky; top: 0; z-index: 50;
-  background: transparent;
-  border-bottom: 1px solid transparent;
-  transition: border-color .2s var(--ease), background-color .2s var(--ease);
+  padding: 12px 16px 0;
 }
-.site-header.is-scrolled,
-.site-header:has(.site-menu.is-open),
-html:not(.js) .site-header {
-  background: rgba(255, 255, 255, .92);
-  -webkit-backdrop-filter: saturate(1.4) blur(12px);
-  backdrop-filter: saturate(1.4) blur(12px);
-  border-bottom-color: var(--border);
-}
+@media (min-width: 561px) { .site-header { padding-inline: var(--gutter); } }
 .site-header__inner {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  min-height: var(--header-h);
+  max-width: calc(var(--container) - 2 * var(--gutter));
+  min-height: 64px;
+  padding: 8px 8px 8px 24px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, .7);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .6), 0 8px 24px rgba(23, 25, 28, .06);
 }
 
 .logo {
@@ -310,11 +298,12 @@ html:not(.js) .site-header {
 @media (max-width: 960px) {
   .js .nav-toggle { display: inline-flex; align-items: center; justify-content: center; }
   .js .site-menu {
-    position: absolute; left: 0; right: 0; top: 100%;
+    position: absolute; left: 16px; right: 16px; top: calc(100% + 8px);
     flex-direction: column; align-items: stretch; gap: 24px;
-    padding: 8px var(--gutter) 28px;
+    padding: 8px 24px 24px;
+    border-radius: var(--radius-lg);
     background: var(--white);
-    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-float-soft);
   }
   .js .site-menu:not(.is-open) { display: none; }
   .js .site-nav { flex-direction: column; gap: 0; font-size: 20px; }
@@ -322,7 +311,7 @@ html:not(.js) .site-header {
   .js .site-menu__actions { justify-content: space-between; }
 
   /* Sans JS : le menu reste visible, sur plusieurs lignes. */
-  html:not(.js) .site-header__inner { flex-wrap: wrap; padding-block: 16px; }
+  html:not(.js) .site-header__inner { flex-wrap: wrap; padding-block: 16px; border-radius: var(--radius-lg); }
   html:not(.js) .site-menu, html:not(.js) .site-nav { flex-wrap: wrap; gap: 12px 20px; }
 }
 
@@ -500,8 +489,7 @@ html:not(.js) .site-header {
 /* ---------- 11. Process ---------- */
 .step {
   padding: 28px; border-radius: var(--radius-lg);
-  background: var(--glass); border: var(--glass-border);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  background: var(--surface); border: var(--surface-border);
 }
 .step__num { display: block; font-family: var(--font-serif); font-size: 56px; line-height: 1; color: var(--sienna); }
 .step__title { margin: 20px 0 8px; font-size: 20px; font-weight: 500; }
@@ -515,8 +503,8 @@ html:not(.js) .site-header {
   font-size: clamp(28px, 4vw, 48px); line-height: 1.15; letter-spacing: -0.01em;
 }
 .quote--card {
-  padding: 28px; border: 1px solid var(--border); border-radius: var(--radius-lg);
-  background: var(--white);
+  padding: 28px; border: var(--surface-border); border-radius: var(--radius-lg);
+  background: var(--surface);
 }
 .quote--card .quote__text { font-size: 17px; }
 .quote__author {
@@ -546,7 +534,8 @@ html:not(.js) .site-header {
   flex: 1 1 380px; min-width: 0;
   display: flex; flex-direction: column; gap: 14px;
   padding: 28px; border-radius: var(--radius-lg);
-  background: var(--white); color: var(--ink);
+  border: var(--surface-border);
+  background: var(--surface); color: var(--ink);
 }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field__label { font-size: 14px; font-weight: 500; }
@@ -581,22 +570,22 @@ html:not(.js) .site-header {
 
 /* ---------- 14. Footer ---------- */
 .site-footer {
-  padding-block: clamp(48px, 7vw, 80px) 32px;
+  padding-block: 64px 32px;
   border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
   background: var(--dark); color: #e8e8ea;
   font-size: 15px;
 }
 .site-footer a { color: #e8e8ea; text-decoration: none; }
-.site-footer a:hover { color: var(--peach); text-decoration: underline; }
+.site-footer a:hover { color: var(--peach); }
 .site-footer :focus-visible { outline-color: var(--peach); }
 .site-footer__grid {
-  display: grid; gap: 40px;
+  display: grid; gap: 48px;
   grid-template-columns: minmax(0, 1fr);
 }
-@media (min-width: 761px) {
-  .site-footer__grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 48px; }
+@media (min-width: 768px) {
+  .site-footer__grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr); }
 }
-.logo--footer { font-size: 34px; }
+.logo--footer { font-size: 32px; }
 .site-footer .logo__dot { color: var(--peach); }
 .site-footer__tagline { margin-top: 16px; max-width: 360px; color: var(--dark-muted); }
 .site-footer__heading {

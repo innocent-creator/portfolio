@@ -69,3 +69,33 @@ def absolute_url(context, url):
     if not url or not request:
         return url or ''
     return request.build_absolute_uri(url)
+
+
+_ASSET_VERSIONS = {}
+
+
+@register.simple_tag
+def asset(path):
+    """URL statique suivie de « ?v=<empreinte du contenu> ».
+
+    L'URL change dès que le fichier change : le navigateur ne peut plus garder une
+    ancienne feuille de style avec un HTML récent. Empreinte recalculée à chaque
+    requête en DEBUG, mise en cache sinon.
+    """
+    from hashlib import md5
+
+    from django.conf import settings
+    from django.contrib.staticfiles import finders
+    from django.templatetags.static import static
+
+    version = None if settings.DEBUG else _ASSET_VERSIONS.get(path)
+    if version is None:
+        found = finders.find(path)
+        try:
+            with open(found, 'rb') as fh:
+                version = md5(fh.read(), usedforsecurity=False).hexdigest()[:10]
+        except (TypeError, OSError):
+            version = ''
+        _ASSET_VERSIONS[path] = version
+    url = static(path)
+    return f'{url}?v={version}' if version else url

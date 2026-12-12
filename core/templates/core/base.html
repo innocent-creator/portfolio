@@ -28,12 +28,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
-  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  <link rel="stylesheet" href="{% asset 'css/site.css' %}">
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
   <a class="skip-link" href="#main">{% translate "Aller au contenu" %}</a>
   {% block body %}{% endblock %}
-  <script src="{% static 'js/site.js' %}" defer></script>
+  <script src="{% asset 'js/site.js' %}" defer></script>
 </body>
 </html>

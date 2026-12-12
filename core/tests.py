@@ -73,6 +73,11 @@ class PublicSiteTests(TestCase):
         self.assertIn('href="https://wa.me/22900000000"', footer)
         self.assertIn(f'© {timezone.now().year} Innocent ATCHA</p>', footer)
 
+    def test_assets_are_cache_busted(self):
+        html = self.client.get('/').content.decode()
+        self.assertRegex(html, r'href="/static/css/site\.css\?v=[0-9a-f]{10}"')
+        self.assertRegex(html, r'src="/static/js/site\.js\?v=[0-9a-f]{10}"')
+
     def test_minimal_admin_renders_without_empty_blocks(self):
         call_command('seed_demo', minimal=True, verbosity=0)
         html = self.client.get('/').content.decode()
