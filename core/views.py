@@ -35,7 +35,7 @@ def _build_email_bodies(nom, email, budget, message):
 <style>
   body{{font-family:Inter,Arial,sans-serif;background:#fafafb;margin:0;padding:24px;color:#17191c}}
   .card{{background:#fff;border:1px solid #ececee;border-radius:24px;max-width:600px;margin:0 auto;overflow:hidden}}
-  .header{{background:#fbe1d1;color:#5d2a1a;padding:24px 28px}}
+  .header{{background:#eef1fb;color:#17191c;padding:24px 28px}}
   .header h2{{margin:0;font-family:Georgia,serif;font-weight:400;font-size:26px}}
   .body{{padding:28px}}
   table{{width:100%;border-collapse:collapse;margin-bottom:20px}}
@@ -85,9 +85,9 @@ def _page_context(form=None):
     config = get_site_config()
     skills = list(Skill.objects.filter(en_bandeau=True) | Skill.objects.filter(stack_principale=True))
     projects = list(Project.objects.filter(visible=True))
-    # Cartes vedettes : pêche / sombre en alternance, dans l'ordre de l'admin.
+    # Cartes vedettes : lavande / sombre en alternance, dans l'ordre de l'admin.
     for i, project in enumerate(p for p in projects if p.en_vedette):
-        project.card_variant = 'peach' if i % 2 == 0 else 'ink'
+        project.card_variant = 'tint' if i % 2 == 0 else 'ink'
     testimonials = list(Testimonial.objects.filter(visible=True))
     featured_testimonial = next((t for t in testimonials if t.en_vedette), testimonials[0] if testimonials else None)
 
