@@ -46,6 +46,12 @@
   --shadow-float: 0 20px 40px rgba(23, 25, 28, .18);
   --shadow-float-soft: 0 10px 30px rgba(23, 25, 28, .12), 0 0 0 1px rgba(23, 25, 28, .06);
   --ease: cubic-bezier(.2, .7, .2, 1);
+
+  --hero-gradient:
+    radial-gradient(55% 60% at 12% 0%, #dbe2fb 0%, rgba(219, 226, 251, 0) 70%),
+    radial-gradient(45% 50% at 92% 18%, #e9e3fa 0%, rgba(233, 227, 250, 0) 72%),
+    radial-gradient(40% 40% at 70% 95%, rgba(251, 225, 209, .55) 0%, rgba(251, 225, 209, 0) 70%),
+    linear-gradient(180deg, #eff2fc 0%, #f4f5fd 75%, #ffffff 100%);
 }
 
 /* ---------- 2. Base ---------- */
@@ -199,7 +205,8 @@ a:hover { color: var(--sienna); }
 .badge {
   display: inline-flex; align-items: center; gap: 10px;
   margin-bottom: 28px; padding: 8px 16px;
-  border-radius: var(--radius-pill); background: var(--card);
+  border-radius: var(--radius-pill); background: var(--white);
+  box-shadow: 0 0 0 1px rgba(23, 25, 28, .06);
   font-size: 14px; color: var(--text-body);
 }
 .badge__dot {
@@ -220,13 +227,18 @@ a:hover { color: var(--sienna); }
 /* ---------- 6. Header / navigation ---------- */
 .site-header {
   position: sticky; top: 0; z-index: 50;
+  background: transparent;
+  border-bottom: 1px solid transparent;
+  transition: border-color .2s var(--ease), background-color .2s var(--ease);
+}
+.site-header.is-scrolled,
+.site-header:has(.site-menu.is-open),
+html:not(.js) .site-header {
   background: rgba(255, 255, 255, .92);
   -webkit-backdrop-filter: saturate(1.4) blur(12px);
   backdrop-filter: saturate(1.4) blur(12px);
-  border-bottom: 1px solid transparent;
-  transition: border-color .2s var(--ease);
+  border-bottom-color: var(--border);
 }
-.site-header.is-scrolled { border-bottom-color: var(--border); }
 .site-header__inner {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   min-height: var(--header-h);
@@ -288,6 +300,14 @@ a:hover { color: var(--sienna); }
 }
 
 /* ---------- 7. Hero ---------- */
+/* Le fond remonte sous la navigation (transparente en haut de page) :
+   menu + hero forment un seul bloc visuel, sans casser le menu sticky. */
+.hero-bg {
+  margin-top: calc(-1 * var(--header-h));
+  padding-top: var(--header-h);
+  background: var(--hero-gradient);
+}
+html:not(.js) .hero-bg { margin-top: 0; padding-top: 0; }
 .hero {
   display: flex; flex-wrap: wrap; align-items: center; gap: 56px;
   padding-top: clamp(32px, 5vw, 56px);

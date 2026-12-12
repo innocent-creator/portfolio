@@ -1,5 +1,6 @@
 {% load i18n site_extras %}
-<section id="top" class="hero container">
+<section id="top" class="hero-bg">
+<div class="hero container">
   <div class="hero__text">
     {% if config.disponible and config.texte_disponibilite %}
     <p class="badge"><span class="badge__dot" aria-hidden="true"></span>{{ config.texte_disponibilite }}</p>
@@ -52,4 +53,5 @@
     </div>
     {% endif %}
   </div>
+</div>
 </section>
