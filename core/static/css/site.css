@@ -298,7 +298,7 @@ a:hover { color: var(--sienna); }
 .hero__ctas { margin-top: 36px; }
 
 .stats { display: flex; flex-wrap: wrap; gap: 24px 40px; margin-top: 48px; }
-.stat { display: flex; flex-direction: column-reverse; }
+.stat { display: flex; flex-direction: column; gap: 4px; }
 .stat__value { font-family: var(--font-serif); font-size: 44px; line-height: 1; }
 .stat__label { font-size: 14px; color: var(--text-3); }
 
@@ -540,4 +540,10 @@ a:hover { color: var(--sienna); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .js .reveal { opacity: 1; transform: none; }
+}
+
+@media (max-width: 560px) {
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .stat__value { font-size: 38px; }
+  .stat__label { font-size: 13px; }
 }

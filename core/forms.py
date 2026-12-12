@@ -1,5 +1,5 @@
 from django import forms
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _, pgettext_lazy
 
 from .models import BudgetRange, ContactMessage
 
@@ -18,7 +18,7 @@ class ContactForm(forms.ModelForm):
         fields = ('nom', 'email', 'budget', 'message')
         labels = {
             'nom': _('Nom'),
-            'email': _('Email'),
+            'email': pgettext_lazy('formulaire de contact', 'Email'),
             'message': _('Votre projet'),
         }
         widgets = {
