@@ -1,0 +1,115 @@
+/* Site public : menu mobile, apparition au scroll, envoi du formulaire sans rechargement.
+   Tout fonctionne aussi sans JS (le formulaire est un POST classique). */
+(() => {
+  'use strict';
+
+  /* ---------- Menu mobile ---------- */
+  const header = document.querySelector('.site-header');
+  const toggle = document.querySelector('.nav-toggle');
+  const menu = document.getElementById('site-menu');
+
+  const setMenu = (open) => {
+    toggle.setAttribute('aria-expanded', String(open));
+    menu.classList.toggle('is-open', open);
+  };
+
+  if (toggle && menu) {
+    toggle.addEventListener('click', () => setMenu(toggle.getAttribute('aria-expanded') !== 'true'));
+    menu.addEventListener('click', (e) => { if (e.target.closest('a')) setMenu(false); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        setMenu(false);
+        toggle.focus();
+      }
+    });
+    window.matchMedia('(min-width: 961px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
+  }
+
+  if (header) {
+    const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+  }
+
+  /* ---------- Apparition au scroll ---------- */
+  const reveals = document.querySelectorAll('.reveal');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced || !('IntersectionObserver' in window)) {
+    reveals.forEach((el) => el.classList.add('is-visible'));
+  } else {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    reveals.forEach((el) => io.observe(el));
+  }
+
+  /* ---------- Formulaire de contact ---------- */
+  const form = document.querySelector('[data-contact-form]');
+  if (!form || !window.fetch) return;
+
+  const status = form.querySelector('[data-form-status]');
+  const button = form.querySelector('button[type="submit"]');
+  const buttonLabel = button.textContent;
+
+  const showStatus = (text, kind) => {
+    status.innerHTML = '';
+    const p = document.createElement('p');
+    p.className = `form-status__msg form-status__msg--${kind}`;
+    p.textContent = text;
+    status.appendChild(p);
+    status.classList.add('is-visible');
+  };
+
+  const clearErrors = () => {
+    form.querySelectorAll('[data-error-for]').forEach((el) => { el.textContent = ''; });
+    form.querySelectorAll('.field--error').forEach((el) => el.classList.remove('field--error'));
+    form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+  };
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    clearErrors();
+    button.disabled = true;
+    button.textContent = button.dataset.labelSending || buttonLabel;
+
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { Accept: 'application/json' },
+        credentials: 'same-origin',
+      });
+      const data = await response.json();
+
+      if (data.success) {
+        form.reset();
+        showStatus(data.message, 'success');
+      } else {
+        showStatus(data.error, 'error');
+        let first = null;
+        Object.entries(data.errors || {}).forEach(([name, messages]) => {
+          const input = form.elements[name];
+          const slot = form.querySelector(`[data-error-for="${name}"]`);
+          if (slot) slot.textContent = messages.join(' ');
+          if (input && input.closest) {
+            input.closest('.field')?.classList.add('field--error');
+            input.setAttribute('aria-invalid', 'true');
+            first = first || input;
+          }
+        });
+        first?.focus();
+      }
+    } catch {
+      form.submit(); // repli : envoi classique
+      return;
+    } finally {
+      button.disabled = false;
+      button.textContent = buttonLabel;
+    }
+  });
+})();
