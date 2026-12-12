@@ -1,19 +1,21 @@
-{% load site_extras %}
+{% load i18n site_extras %}
 {% if config.bio or config.apropos_titre %}
-<section id="about" class="section container split"{% if config.apropos_titre or config.apropos_surtitre %} aria-labelledby="about-title"{% endif %}>
-  <div class="split__head reveal">
+<section id="about" class="section container about"{% if config.apropos_titre or config.apropos_surtitre %} aria-labelledby="about-title"{% endif %}>
+  <div class="about__main reveal">
     {% if config.apropos_surtitre and config.apropos_titre %}<p class="eyebrow">{{ config.apropos_surtitre }}</p>{% endif %}
     {% if config.apropos_titre %}<h2 class="h2" id="about-title">{{ config.apropos_titre|emphasis }}</h2>
     {% elif config.apropos_surtitre %}<h2 class="h2" id="about-title">{{ config.apropos_surtitre }}</h2>{% endif %}
+    {% if config.bio %}<div class="about__bio">{{ config.bio|linebreaks }}</div>{% endif %}
   </div>
-  <div class="split__body prose reveal">
-    {{ config.bio|linebreaks }}
-    {% if config.localisation or config.langues %}
-    <ul class="chips chips--lg" role="list">
-      {% if config.localisation %}<li class="chip">{{ config.localisation }}</li>{% endif %}
-      {% if config.langues %}<li class="chip">{{ config.langues }}</li>{% endif %}
-    </ul>
-    {% endif %}
-  </div>
+
+  {# Fiche : chaque ligne vient de l'admin ; une valeur vide masque la ligne. #}
+  <dl class="fact-card reveal">
+    {% if config.localisation %}<div class="fact"><dt>{% translate "Localisation" %}</dt><dd>{{ config.localisation }}</dd></div>{% endif %}
+    {% if config.langues %}<div class="fact"><dt>{% translate "Langues" %}</dt><dd>{{ config.langues }}</dd></div>{% endif %}
+    <div class="fact"><dt>{% translate "Disponibilité" %}</dt><dd><span class="fact__dot{% if not config.disponible %} fact__dot--off{% endif %}" aria-hidden="true"></span>{% if config.disponible %}{% translate "Disponible" %}{% else %}{% translate "Indisponible" %}{% endif %}</dd></div>
+    {% if config.fuseau_horaire %}<div class="fact"><dt>{% translate "Fuseau horaire" %}</dt><dd>{{ config.fuseau_horaire }}</dd></div>{% endif %}
+    {% if config.annees_experience %}<div class="fact"><dt>{% translate "Expérience" %}</dt><dd>{% blocktranslate with n=config.annees_experience %}{{ n }}+ ans{% endblocktranslate %}</dd></div>{% endif %}
+    {% if stack_skills %}<div class="fact"><dt>{% translate "Stack" %}</dt><dd>{% for skill in stack_skills %}{{ skill.nom }}{% if not forloop.last %} · {% endif %}{% endfor %}</dd></div>{% endif %}
+  </dl>
 </section>
 {% endif %}

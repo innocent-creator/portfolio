@@ -11,6 +11,7 @@
         <span class="service__num">{{ forloop.counter|stringformat:"02d" }}</span>
         <h3 class="service__title">{{ service.titre }}</h3>
         {% if service.description %}<p class="service__text">{{ service.description }}</p>{% endif %}
+        <span class="service__arrow" aria-hidden="true">→</span>
       </li>
       {% endfor %}
     </ol>

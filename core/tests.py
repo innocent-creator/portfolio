@@ -77,6 +77,25 @@ class PublicSiteTests(TestCase):
         self.assertIn('href="https://wa.me/22900000000"', footer)
         self.assertIn(f'© {timezone.now().year} Innocent ATCHA</p>', footer)
 
+    def test_about_fact_card(self):
+        about = self.client.get('/').content.decode().split('id="about"')[1].split('</section>')[0]
+        for value in ('Basé au Bénin', 'Français · Anglais', 'Disponible', 'GMT+1', '3+ ans', 'Django · FastAPI'):
+            self.assertIn(value, about)
+        self.assertNotIn('class="chip"', about)
+        SiteConfig.objects.update(fuseau_horaire='', disponible=False)
+        about = self.client.get('/').content.decode().split('id="about"')[1].split('</section>')[0]
+        self.assertNotIn('Fuseau horaire', about)
+        self.assertIn('Indisponible', about)
+
+    def test_admin_warns_on_long_service_description(self):
+        from django.contrib.auth.models import User
+        from .models import Service
+        Service.objects.filter(pk=Service.objects.first().pk).update(description='x' * 130)
+        self.client.force_login(User.objects.create_superuser('admin', 'a@example.invalid', 'pw-test-123'))
+        html = self.client.get('/admin/core/service/').content.decode()
+        self.assertIn('Description trop longue', html)
+        self.assertIn('⚠ 130 / 120', html)
+
     def test_logo_inline_in_menu_and_footer(self):
         html = self.client.get('/').content.decode()
         self.assertEqual(html.count('aria-label="Innocent ATCHA — accueil"'), 2)

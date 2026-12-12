@@ -1,8 +1,8 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from .models import (
-    SiteConfig, Skill, Project, Service, Testimonial, ContactMessage, MethodStep, BudgetRange,
+    SERVICE_DESCRIPTION_MAX, SiteConfig, Skill, Project, Service, Testimonial, ContactMessage, MethodStep, BudgetRange,
 )
 
 
@@ -32,8 +32,10 @@ class SiteConfigAdmin(admin.ModelAdmin):
             'description': 'Une statistique s’affiche si son nombre est supérieur à 0 et son libellé rempli.',
         }),
         ('À propos', {
-            'fields': ('apropos_surtitre', 'apropos_titre', 'bio', 'localisation', 'langues'),
-            'description': 'Bio : laissez une ligne vide entre deux paragraphes.',
+            'fields': ('apropos_surtitre', 'apropos_titre', 'bio', 'localisation', 'langues', 'fuseau_horaire'),
+            'description': 'Bio : laissez une ligne vide entre deux paragraphes. La fiche à droite reprend '
+                           'localisation, langues, disponibilité (section Hero), fuseau horaire, années '
+                           'd’expérience et compétences « stack principale ». Un champ vide masque sa ligne.',
         }),
         ('Sections', {
             'fields': ('services_titre', 'services_intro', 'projets_surtitre', 'projets_titre', 'methode_titre'),
@@ -157,9 +159,35 @@ class ProjectAdmin(admin.ModelAdmin):
 # ── Service ───────────────────────────────────────────────────────────
 @admin.register(Service)
 class ServiceAdmin(admin.ModelAdmin):
-    list_display  = ('icone', 'titre', 'visible', 'ordre')
+    list_display  = ('icone', 'titre', 'description_longueur', 'visible', 'ordre')
     list_editable = ('visible', 'ordre')
     list_per_page = 20
+
+    @admin.display(description='Description')
+    def description_longueur(self, obj):
+        n = len(obj.description)
+        if n > SERVICE_DESCRIPTION_MAX:
+            return format_html('<span style="color:#a3271a;font-weight:600">⚠ {} / {}</span>', n, SERVICE_DESCRIPTION_MAX)
+        return f'{n} / {SERVICE_DESCRIPTION_MAX}'
+
+    def _warn_too_long(self, request, services):
+        trop_longs = [s.titre for s in services if len(s.description) > SERVICE_DESCRIPTION_MAX]
+        if trop_longs:
+            messages.warning(request, format_html(
+                'Description trop longue (plus de {} caractères) : {}. Raccourcissez-la à 1 ou 2 lignes '
+                'pour garder une liste équilibrée.', SERVICE_DESCRIPTION_MAX, ', '.join(trop_longs)))
+
+    def changelist_view(self, request, extra_context=None):
+        if request.method == 'GET':
+            self._warn_too_long(request, Service.objects.all())
+        return super().changelist_view(request, extra_context)
+
+    def change_view(self, request, object_id, form_url='', extra_context=None):
+        if request.method == 'GET':
+            obj = self.get_object(request, object_id)
+            if obj:
+                self._warn_too_long(request, [obj])
+        return super().change_view(request, object_id, form_url, extra_context)
 
 
 # ── Testimonial ───────────────────────────────────────────────────────

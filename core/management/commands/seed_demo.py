@@ -43,6 +43,7 @@ SITE = {
     ),
     'localisation': 'Basé au Bénin · travail à distance',
     'langues': 'Français · Anglais',
+    'fuseau_horaire': 'GMT+1',
     'services_titre': 'Ce que je fais pour vous',
     'services_intro': 'Six façons concrètes de faire avancer votre activité.',
     'projets_surtitre': 'Projets sélectionnés',

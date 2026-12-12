@@ -9,6 +9,7 @@ class SiteConfig(models.Model):
     bio = models.TextField(default='Passionné par le développement web, je crée des solutions digitales sur mesure depuis le Bénin.')
     localisation = models.CharField(max_length=100, default='Cotonou, Bénin 🇧🇯')
     langues = models.CharField(max_length=200, default='Français, Anglais')
+    fuseau_horaire = models.CharField('Fuseau horaire', max_length=40, blank=True, help_text='Ex. « GMT+1 ». Vide = ligne masquée.')
     photo = models.ImageField(upload_to='profile/', blank=True, null=True)
     email = models.EmailField(default='innocentatcha32@gmail.com')
     github = models.URLField(blank=True, default='https://github.com')
@@ -140,9 +141,15 @@ class Project(models.Model):
         return [s.strip() for s in self.stack.split(',') if s.strip()]
 
 
+SERVICE_DESCRIPTION_MAX = 120
+
+
 class Service(models.Model):
     titre = models.CharField(max_length=100)
-    description = models.TextField()
+    # TextField : la limite est appliquée par le formulaire de l'admin, sans
+    # contrainte en base (les descriptions plus longues existantes restent lisibles).
+    description = models.TextField(max_length=SERVICE_DESCRIPTION_MAX,
+                                   help_text=f'1 à 2 lignes max ({SERVICE_DESCRIPTION_MAX} caractères).')
     icone = models.CharField(max_length=10, default='⚡', help_text='Emoji ou icone')
     ordre = models.PositiveIntegerField(default=0)
     visible = models.BooleanField(default=True)
