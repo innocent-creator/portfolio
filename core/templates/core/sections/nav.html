@@ -1,0 +1,28 @@
+{% load i18n %}
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a href="#top" class="logo">{% firstof config.nom_court config.nom_complet %}<span class="logo__dot">.</span></a>
+
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-menu">
+      <span class="nav-toggle__bars" aria-hidden="true"></span>
+      <span class="visually-hidden">{% translate "Menu" %}</span>
+    </button>
+
+    <div class="site-menu" id="site-menu">
+      <nav aria-label="{% translate 'Navigation principale' %}">
+        <ul class="site-nav" role="list">
+          {% if config.bio or config.apropos_titre %}<li><a href="#about">{% translate "À propos" %}</a></li>{% endif %}
+          {% if services %}<li><a href="#services">{% translate "Services" %}</a></li>{% endif %}
+          {% if has_projects %}<li><a href="#work">{% translate "Projets" %}</a></li>{% endif %}
+          {% if steps %}<li><a href="#process">{% translate "Méthode" %}</a></li>{% endif %}
+          {% if featured_testimonial %}<li><a href="#avis">{% translate "Avis" %}</a></li>{% endif %}
+        </ul>
+      </nav>
+      <div class="site-menu__actions">
+        {# Sélecteur de langue : visuel pour l'instant, deviendra un vrai lien avec l'i18n. #}
+        <span class="lang-switch"><span aria-current="true">FR</span> / <span class="lang-switch__off" title="{% translate 'Bientôt disponible' %}">EN</span></span>
+        {% if config.cta_nav %}<a href="#contact" class="btn btn--solid btn--sm">{{ config.cta_nav }}</a>{% endif %}
+      </div>
+    </div>
+  </div>
+</header>

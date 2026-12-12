@@ -1,0 +1,71 @@
+"""Filtres du site public : mise en forme des textes saisis dans l'admin et images Cloudinary."""
+import re
+
+from django import template
+from django.utils.html import conditional_escape
+from django.utils.safestring import mark_safe
+
+register = template.Library()
+
+_EMPHASIS = re.compile(r'\*(.+?)\*')
+_CLD_MARKER = '/image/upload/'
+
+
+@register.filter(needs_autoescape=True)
+def emphasis(value, autoescape=True):
+    """« Des *résultats* » → « Des <em>résultats</em> ». Le texte est échappé avant."""
+    if not value:
+        return ''
+    text = conditional_escape(value) if autoescape else value
+    return mark_safe(_EMPHASIS.sub(r'<em>\1</em>', str(text)))
+
+
+@register.filter
+def code_lines(value):
+    """Découpe un extrait de code en lignes ; les décorateurs/commentaires sont atténués."""
+    lines = []
+    for raw in (value or '').splitlines():
+        stripped = raw.lstrip()
+        lines.append({
+            'text': stripped,
+            'indent': min((len(raw) - len(stripped)) // 4, 3),
+            'muted': stripped.startswith(('@', '#', '//', '--')),
+        })
+    return lines
+
+
+def _cld(url, transform):
+    if not url or _CLD_MARKER not in url:
+        return url
+    return url.replace(_CLD_MARKER, f'{_CLD_MARKER}{transform}/', 1)
+
+
+def _url(image):
+    try:
+        return image.url if image else ''
+    except ValueError:
+        return ''
+
+
+@register.simple_tag
+def img_src(image, width):
+    """URL Cloudinary redimensionnée (largeur max, format et qualité auto).
+    Hors Cloudinary (stockage local) : URL d'origine. Le recadrage est fait en CSS."""
+    return _cld(_url(image), f'w_{width},c_limit,f_auto,q_auto')
+
+
+@register.simple_tag
+def img_srcset(image, widths):
+    """srcset Cloudinary, ex. {% img_srcset photo "400,800,1200" %}."""
+    url = _url(image)
+    if not url or _CLD_MARKER not in url:
+        return ''
+    return ', '.join(f'{img_src(image, int(w))} {w}w' for w in str(widths).split(','))
+
+
+@register.simple_tag(takes_context=True)
+def absolute_url(context, url):
+    request = context.get('request')
+    if not url or not request:
+        return url or ''
+    return request.build_absolute_uri(url)

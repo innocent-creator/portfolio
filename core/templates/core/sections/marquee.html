@@ -1,0 +1,9 @@
+{% if marquee_skills %}
+<div class="marquee">
+  <ul class="marquee__list" role="list">
+    {% for skill in marquee_skills %}
+    <li>{{ skill.nom }}</li>{% if not forloop.last %}<li class="marquee__sep" aria-hidden="true">✦</li>{% endif %}
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}

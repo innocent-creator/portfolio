@@ -1,0 +1,5 @@
+{% load i18n %}
+<footer class="site-footer container">
+  {% if config.footer_texte %}<p>{{ config.footer_texte }}</p>{% endif %}
+  <a href="#top">{% translate "Retour en haut" %} <span aria-hidden="true">↑</span></a>
+</footer>

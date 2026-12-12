@@ -1,0 +1,19 @@
+{% if services %}
+<section id="services" class="section section--tint"{% if config.services_titre %} aria-labelledby="services-title"{% endif %}>
+  <div class="container">
+    <div class="section-head reveal">
+      {% if config.services_titre %}<h2 class="h2" id="services-title">{{ config.services_titre }}</h2>{% endif %}
+      {% if config.services_intro %}<p class="section-head__intro">{{ config.services_intro }}</p>{% endif %}
+    </div>
+    <ol class="service-list" role="list">
+      {% for service in services %}
+      <li class="service reveal">
+        <span class="service__num">{{ forloop.counter|stringformat:"02d" }}</span>
+        <h3 class="service__title">{{ service.titre }}</h3>
+        {% if service.description %}<p class="service__text">{{ service.description }}</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+{% endif %}

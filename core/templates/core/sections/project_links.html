@@ -1,0 +1,8 @@
+{% load i18n %}
+{% if project.lien_etude_de_cas or project.lien_demo or project.lien_github %}
+<ul class="project-links{% if small %} project-links--small{% endif %}" role="list">
+  {% if project.lien_etude_de_cas %}<li><a href="{{ project.lien_etude_de_cas }}" target="_blank" rel="noopener">{% if small %}{% translate "Étude de cas" %}{% else %}{% translate "Voir l'étude de cas" %}{% endif %} <span aria-hidden="true">→</span><span class="visually-hidden"> : {{ project.titre }}</span></a></li>{% endif %}
+  {% if project.lien_demo %}<li><a href="{{ project.lien_demo }}" target="_blank" rel="noopener">{% translate "Démo" %} <span aria-hidden="true">→</span><span class="visually-hidden"> : {{ project.titre }}</span></a></li>{% endif %}
+  {% if project.lien_github %}<li><a href="{{ project.lien_github }}" target="_blank" rel="noopener">{% translate "Code" %} <span aria-hidden="true">→</span><span class="visually-hidden"> : {{ project.titre }}</span></a></li>{% endif %}
+</ul>
+{% endif %}

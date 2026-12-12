@@ -1,0 +1,55 @@
+{% load i18n site_extras %}
+<section id="top" class="hero container">
+  <div class="hero__text">
+    {% if config.disponible and config.texte_disponibilite %}
+    <p class="badge"><span class="badge__dot" aria-hidden="true"></span>{{ config.texte_disponibilite }}</p>
+    {% endif %}
+    <h1 class="display">{% if config.hero_titre %}{{ config.hero_titre|emphasis }}{% else %}{{ config.nom_complet }}{% endif %}</h1>
+    {% if config.phrase_accroche %}<p class="lead hero__lead">{{ config.phrase_accroche }}</p>{% endif %}
+
+    {% if config.hero_cta_principal and has_projects or config.hero_cta_secondaire %}
+    <div class="btn-row hero__ctas">
+      {% if config.hero_cta_principal and has_projects %}
+      <a href="#work" class="btn btn--solid">{{ config.hero_cta_principal }}</a>
+      {% endif %}
+      {% if config.hero_cta_secondaire %}
+      <a href="{% firstof config.lien_appel '#contact' %}" class="btn btn--outline"{% if config.lien_appel %} target="_blank" rel="noopener"{% endif %}>{{ config.hero_cta_secondaire }}</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if stats %}
+    <dl class="stats">
+      {% for number, label in stats %}
+      <div class="stat"><dt class="stat__value">{{ number }}+</dt><dd class="stat__label">{{ label }}</dd></div>
+      {% endfor %}
+    </dl>
+    {% endif %}
+  </div>
+
+  <div class="hero__visual">
+    {% if config.photo %}
+    <img class="hero__photo"
+         src="{% img_src config.photo 880 %}"
+         {% img_srcset config.photo "440,660,880,1100" as photo_srcset %}{% if photo_srcset %}srcset="{{ photo_srcset }}" sizes="(min-width: 1024px) 440px, 90vw"{% endif %}
+         alt="{% firstof config.photo_alt config.nom_complet %}" width="440" height="550" fetchpriority="high">
+    {% else %}
+    <div class="hero__photo hero__photo--empty" aria-hidden="true">{{ config.nom_complet|first }}</div>
+    {% endif %}
+
+    {% if config.hero_code %}
+    <div class="float-card float-card--code" aria-hidden="true">
+      <pre class="code-block"><code>{% for line in config.hero_code|code_lines %}<span class="code-line code-line--i{{ line.indent }}{% if line.muted %} code-line--muted{% endif %}">{{ line.text }}</span>{% endfor %}</code></pre>
+    </div>
+    {% endif %}
+
+    {% if stack_skills %}
+    <div class="float-card float-card--stack">
+      {% if config.stack_titre %}<p class="float-card__title">{{ config.stack_titre }}</p>{% endif %}
+      <ul class="chips" role="list">
+        {% for skill in stack_skills %}<li class="chip chip--sm">{{ skill.nom }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</section>

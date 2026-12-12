@@ -1,0 +1,19 @@
+{% load i18n %}
+{% if featured_testimonial %}
+<section id="avis" class="section section--tint" aria-label="{% translate 'Avis clients' %}">
+  <div class="container grid grid--quotes">
+    {% with t=featured_testimonial %}
+    <figure class="quote quote--featured reveal">
+      <blockquote class="quote__text">« {{ t.texte }} »</blockquote>
+      {% include "core/sections/testimonial_author.html" %}
+    </figure>
+    {% endwith %}
+    {% for t in other_testimonials %}
+    <figure class="quote quote--card reveal">
+      <blockquote class="quote__text">« {{ t.texte }} »</blockquote>
+      {% include "core/sections/testimonial_author.html" %}
+    </figure>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

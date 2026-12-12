@@ -1,0 +1,39 @@
+{% load static i18n site_extras %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|slice:':2' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% if config.meta_titre %}{{ config.meta_titre }}{% else %}{{ config.nom_complet }}{% if config.titre %} — {{ config.titre }}{% endif %}{% endif %}{% endblock %}</title>
+  {% firstof config.meta_description config.phrase_accroche as page_description %}
+  {% if page_description %}<meta name="description" content="{{ page_description }}">{% endif %}
+  <meta name="author" content="{{ config.nom_complet }}">
+  <link rel="canonical" href="{% absolute_url request.path %}">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{% absolute_url request.path %}">
+  <meta property="og:title" content="{% if config.meta_titre %}{{ config.meta_titre }}{% else %}{{ config.nom_complet }}{% if config.titre %} — {{ config.titre }}{% endif %}{% endif %}">
+  {% if page_description %}<meta property="og:description" content="{{ page_description }}">{% endif %}
+  {% if config.og_image %}
+  <meta property="og:image" content="{% img_src config.og_image 1200 as og %}{% absolute_url og %}">
+  {% elif config.photo %}
+  <meta property="og:image" content="{% img_src config.photo 1200 as og %}{% absolute_url og %}">
+  {% endif %}
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32x32.png' %}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}">
+  <meta name="theme-color" content="#ffffff">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">{% translate "Aller au contenu" %}</a>
+  {% block body %}{% endblock %}
+  <script src="{% static 'js/site.js' %}" defer></script>
+</body>
+</html>

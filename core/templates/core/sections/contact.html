@@ -1,0 +1,42 @@
+{% load i18n site_extras %}
+<section id="contact" class="section container"{% if config.contact_titre %} aria-labelledby="contact-title"{% endif %}>
+  <div class="contact-card">
+    <div class="contact-card__intro">
+      {% if config.contact_titre %}<h2 class="display display--contact" id="contact-title">{{ config.contact_titre|emphasis }}</h2>{% endif %}
+      {% if config.contact_texte %}<p class="contact-card__text">{{ config.contact_texte }}</p>{% endif %}
+      {% if config.email %}<a class="contact-card__email" href="mailto:{{ config.email }}">{{ config.email }}</a>{% endif %}
+      {% if config.github or config.linkedin or config.twitter or config.upwork or config.malt or config.fiverr %}
+      <ul class="social-links" role="list">
+        {% if config.github %}<li><a href="{{ config.github }}" target="_blank" rel="noopener me">GitHub</a></li>{% endif %}
+        {% if config.linkedin %}<li><a href="{{ config.linkedin }}" target="_blank" rel="noopener me">LinkedIn</a></li>{% endif %}
+        {% if config.upwork %}<li><a href="{{ config.upwork }}" target="_blank" rel="noopener me">Upwork</a></li>{% endif %}
+        {% if config.malt %}<li><a href="{{ config.malt }}" target="_blank" rel="noopener me">Malt</a></li>{% endif %}
+        {% if config.fiverr %}<li><a href="{{ config.fiverr }}" target="_blank" rel="noopener me">Fiverr</a></li>{% endif %}
+        {% if config.twitter %}<li><a href="{{ config.twitter }}" target="_blank" rel="noopener me">X / Twitter</a></li>{% endif %}
+      </ul>
+      {% endif %}
+    </div>
+
+    <form class="contact-form" method="post" action="{% url 'contact' %}" novalidate data-contact-form>
+      {% csrf_token %}
+      <div class="form-status{% if messages or form.errors %} is-visible{% endif %}" role="status" aria-live="polite" data-form-status>
+        {% for message in messages %}<p class="form-status__msg form-status__msg--success">{{ message }}</p>{% endfor %}
+        {% if form.errors %}<p class="form-status__msg form-status__msg--error">{% translate "Merci de corriger les champs indiqués." %}</p>{% endif %}
+      </div>
+
+      {% for field in form %}
+        {% if field.name == 'website' %}
+        <div class="hp" aria-hidden="true"><label for="{{ field.id_for_label }}">Website</label>{{ field }}</div>
+        {% else %}
+        <div class="field{% if field.errors %} field--error{% endif %}">
+          <label class="field__label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="field__req" aria-hidden="true"> *</span>{% endif %}</label>
+          {{ field }}
+          <p class="field__error" id="{{ field.id_for_label }}-error" data-error-for="{{ field.name }}">{{ field.errors|join:" " }}</p>
+        </div>
+        {% endif %}
+      {% endfor %}
+
+      <button type="submit" class="btn btn--solid btn--block" data-label-sending="{% translate 'Envoi…' %}">{% translate "Envoyer le message" %}</button>
+    </form>
+  </div>
+</section>

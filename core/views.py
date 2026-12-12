@@ -1,97 +1,73 @@
-from django.shortcuts import render
-from django.http import JsonResponse
-from django.views.decorators.http import require_POST
-from django.conf import settings
-import json
+import logging
+from html import escape
+
 import requests as http_requests
+from django.conf import settings
+from django.contrib import messages
+from django.http import JsonResponse
+from django.shortcuts import redirect, render
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
 
-from .models import SiteConfig, Skill, Project, Service, Testimonial, ContactMessage
+from .forms import ContactForm
+from .models import MethodStep, Project, Service, SiteConfig, Skill, Testimonial
+
+logger = logging.getLogger(__name__)
 
 
-def _build_email_bodies(nom, email, sujet, message):
-    separator = '-' * 52
-    sujet_line = f'📌 Sujet         : {sujet}' if sujet else ''
+# ── Email de notification ─────────────────────────────────────────────
+def _build_email_bodies(nom, email, budget, message):
+    rows = [('Nom', nom), ('Email', email)]
+    if budget:
+        rows.append(('Budget', budget))
 
-    text_parts = [
-        separator,
-        '📬 NOUVEAU MESSAGE - PORTFOLIO',
-        separator,
-        '',
-        f'👤 Nom complet   : {nom}',
-        f'📧 Email         : {email}',
-    ]
-    if sujet_line:
-        text_parts.append(sujet_line)
-    text_parts += [
-        '',
-        '💬 Message :',
-        f'"{message}"',
-        '',
-        separator,
-        f'Répondre à : {email}',
-        'Envoyé depuis le formulaire de contact de votre portfolio',
-        separator,
-    ]
-    text_body = '\n'.join(text_parts)
+    text_body = '\n'.join(
+        ['Nouveau message — Portfolio', '']
+        + [f'{label:<8}: {value}' for label, value in rows]
+        + ['', 'Message :', message, '', f'Répondre à : {email}']
+    )
 
-    sujet_html = f'<tr><td class="label">📌 Sujet</td><td>{sujet}</td></tr>' if sujet else ''
+    rows_html = ''.join(
+        f'<tr><td class="label">{escape(label)}</td><td>{escape(value)}</td></tr>' for label, value in rows
+    )
     html_body = f"""<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8"/>
+<html lang="fr"><head><meta charset="UTF-8"/>
 <style>
-  body{{font-family:Arial,sans-serif;background:#f4f4f4;margin:0;padding:20px}}
-  .card{{background:#fff;border-radius:8px;max-width:600px;margin:0 auto;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.1)}}
-  .header{{background:#6c63ff;color:#fff;padding:24px 28px}}
-  .header h2{{margin:0;font-size:1.2rem;font-weight:700}}
-  .header p{{margin:4px 0 0;font-size:.85rem;opacity:.85}}
+  body{{font-family:Inter,Arial,sans-serif;background:#fafafb;margin:0;padding:24px;color:#17191c}}
+  .card{{background:#fff;border:1px solid #ececee;border-radius:24px;max-width:600px;margin:0 auto;overflow:hidden}}
+  .header{{background:#fbe1d1;color:#5d2a1a;padding:24px 28px}}
+  .header h2{{margin:0;font-family:Georgia,serif;font-weight:400;font-size:26px}}
   .body{{padding:28px}}
   table{{width:100%;border-collapse:collapse;margin-bottom:20px}}
-  td{{padding:8px 4px;font-size:.92rem;color:#333;vertical-align:top}}
-  .label{{font-weight:600;white-space:nowrap;width:130px;color:#555}}
-  .message-box{{background:#f8f7ff;border-left:4px solid #6c63ff;border-radius:4px;padding:16px;font-size:.93rem;color:#333;line-height:1.6;white-space:pre-wrap}}
-  .footer{{background:#f0f0f0;padding:14px 28px;font-size:.8rem;color:#888;text-align:center}}
-  .reply-btn{{display:inline-block;margin-top:16px;padding:10px 22px;background:#6c63ff;color:#fff;border-radius:6px;text-decoration:none;font-size:.9rem;font-weight:600}}
-</style>
-</head>
-<body>
-<div class="card">
-  <div class="header">
-    <h2>📬 Nouveau message — Portfolio</h2>
-    <p>Un visiteur vous a contacté via le formulaire</p>
-  </div>
+  td{{padding:6px 4px;font-size:15px;vertical-align:top}}
+  .label{{color:#555963;width:90px}}
+  .message{{background:#f2f2f3;border-radius:14px;padding:16px;font-size:15px;line-height:1.6;white-space:pre-wrap}}
+  .btn{{display:inline-block;margin-top:20px;padding:12px 22px;background:#17191c;color:#fff;border-radius:9999px;text-decoration:none;font-size:14px}}
+</style></head>
+<body><div class="card">
+  <div class="header"><h2>Nouveau message — Portfolio</h2></div>
   <div class="body">
-    <table>
-      <tr><td class="label">👤 Nom complet</td><td>{nom}</td></tr>
-      <tr><td class="label">📧 Email</td><td><a href="mailto:{email}">{email}</a></td></tr>
-      {sujet_html}
-    </table>
-    <p style="font-weight:600;color:#555;margin-bottom:8px">💬 Message :</p>
-    <div class="message-box">{message}</div>
-    <a href="mailto:{email}?subject=Re: {sujet or 'Votre message'}" class="reply-btn">Répondre directement</a>
+    <table>{rows_html}</table>
+    <div class="message">{escape(message)}</div>
+    <a href="mailto:{escape(email)}" class="btn">Répondre</a>
   </div>
-  <div class="footer">Envoyé depuis le formulaire de contact de votre portfolio · Répondre à : {email}</div>
-</div>
-</body>
-</html>"""
-
+</div></body></html>"""
     return text_body, html_body
 
 
-def _send_contact_email(nom, email, sujet, message, recipient):
+def _send_contact_email(msg, recipient):
     api_key = getattr(settings, 'RESEND_API_KEY', '')
-    if not api_key:
+    if not api_key or not recipient:
         return
-    subject = '[Portfolio] Nouveau message de ' + nom + (' — ' + sujet if sujet else '')
-    text_body, html_body = _build_email_bodies(nom, email, sujet, message)
+    text_body, html_body = _build_email_bodies(msg.nom, msg.email, msg.budget, msg.message)
     http_requests.post(
         'https://api.resend.com/emails',
         headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
         json={
             'from': 'Portfolio Contact <onboarding@resend.dev>',
             'to': [recipient],
-            'reply_to': email,
-            'subject': subject,
+            'reply_to': msg.email,
+            'subject': f'[Portfolio] Nouveau message de {msg.nom}' + (f' — {msg.budget}' if msg.budget else ''),
             'text': text_body,
             'html': html_body,
         },
@@ -99,56 +75,80 @@ def _send_contact_email(nom, email, sujet, message, recipient):
     )
 
 
+# ── Pages ─────────────────────────────────────────────────────────────
 def get_site_config():
-    config, _ = SiteConfig.objects.get_or_create(pk=1)
+    config, _created = SiteConfig.objects.get_or_create(pk=1)
     return config
 
 
-def index(request):
+def _page_context(form=None):
     config = get_site_config()
-    skills_by_cat = {}
-    for skill in Skill.objects.all():
-        skills_by_cat.setdefault(skill.get_categorie_display(), []).append(skill)
+    skills = list(Skill.objects.filter(en_bandeau=True) | Skill.objects.filter(stack_principale=True))
+    projects = list(Project.objects.filter(visible=True))
+    testimonials = list(Testimonial.objects.filter(visible=True))
+    featured_testimonial = next((t for t in testimonials if t.en_vedette), testimonials[0] if testimonials else None)
 
-    context = {
+    stats = [
+        (n, label) for n, label in (
+            (config.annees_experience, config.label_annees),
+            (config.projets_realises, config.label_projets),
+            (config.clients_satisfaits, config.label_clients),
+        ) if n and label
+    ]
+
+    return {
         'config': config,
-        'skills': Skill.objects.all(),
-        'skills_by_cat': skills_by_cat,
-        'projects': Project.objects.filter(visible=True),
+        'stats': stats,
+        'marquee_skills': [s for s in skills if s.en_bandeau],
+        'stack_skills': [s for s in skills if s.stack_principale],
         'services': Service.objects.filter(visible=True),
-        'testimonials': Testimonial.objects.filter(visible=True),
+        'featured_projects': [p for p in projects if p.en_vedette],
+        'other_projects': [p for p in projects if not p.en_vedette],
+        'has_projects': bool(projects),
+        'steps': MethodStep.objects.filter(visible=True),
+        'featured_testimonial': featured_testimonial,
+        'other_testimonials': [t for t in testimonials if t is not featured_testimonial],
+        'form': form or ContactForm(),
     }
-    return render(request, 'core/index.html', context)
+
+
+def index(request):
+    return render(request, 'core/index.html', _page_context())
+
+
+def _wants_json(request):
+    return 'application/json' in request.headers.get('Accept', '')
 
 
 @require_POST
 def contact(request):
-    try:
-        data = json.loads(request.body)
-        nom = data.get('nom', '').strip()
-        email = data.get('email', '').strip()
-        sujet = data.get('sujet', '').strip()
-        message = data.get('message', '').strip()
+    form = ContactForm(request.POST)
+    success_text = _('Merci, votre message est bien parti. Je vous réponds très vite.')
 
-        if not all([nom, email, message]):
-            return JsonResponse({'success': False, 'error': 'Champs requis manquants.'}, status=400)
+    if not form.is_valid():
+        if _wants_json(request):
+            errors = {field: [str(e) for e in errs] for field, errs in form.errors.items()}
+            return JsonResponse({
+                'success': False,
+                'error': _('Merci de corriger les champs indiqués.'),
+                'errors': errors,
+            }, status=400)
+        response = render(request, 'core/index.html', _page_context(form))
+        response.status_code = 400
+        return response
 
-        if len(message) < 10:
-            return JsonResponse({'success': False, 'error': 'Message trop court.'}, status=400)
-
-        msg = ContactMessage.objects.create(nom=nom, email=email, sujet=sujet, message=message)
-
+    if not form.is_spam:
+        msg = form.save()
         try:
-            config = get_site_config()
-            _send_contact_email(nom, email, sujet, message, config.email)
-        except Exception as e:
-            import logging
-            logging.getLogger(__name__).error('Email send failed: %s', e)
+            _send_contact_email(msg, get_site_config().email)
+        except Exception:  # l'enregistrement en base suffit, l'email est un bonus
+            logger.exception('Envoi de l’email de contact impossible')
 
-        return JsonResponse({'success': True, 'message': 'Message envoyé avec succès !'})
-    except json.JSONDecodeError:
-        return JsonResponse({'success': False, 'error': 'Données invalides.'}, status=400)
+    if _wants_json(request):
+        return JsonResponse({'success': True, 'message': success_text})
+    messages.success(request, success_text)
+    return redirect('/#contact')
 
 
 def custom_404(request, exception):
-    return render(request, 'core/404.html', status=404)
+    return render(request, 'core/404.html', {'config': get_site_config()}, status=404)

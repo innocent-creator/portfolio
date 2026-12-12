@@ -1,0 +1,19 @@
+{% load site_extras %}
+{% if config.bio or config.apropos_titre %}
+<section id="about" class="section container split"{% if config.apropos_titre or config.apropos_surtitre %} aria-labelledby="about-title"{% endif %}>
+  <div class="split__head reveal">
+    {% if config.apropos_surtitre and config.apropos_titre %}<p class="eyebrow">{{ config.apropos_surtitre }}</p>{% endif %}
+    {% if config.apropos_titre %}<h2 class="h2" id="about-title">{{ config.apropos_titre|emphasis }}</h2>
+    {% elif config.apropos_surtitre %}<h2 class="h2" id="about-title">{{ config.apropos_surtitre }}</h2>{% endif %}
+  </div>
+  <div class="split__body prose reveal">
+    {{ config.bio|linebreaks }}
+    {% if config.localisation or config.langues %}
+    <ul class="chips chips--lg" role="list">
+      {% if config.localisation %}<li class="chip">{{ config.localisation }}</li>{% endif %}
+      {% if config.langues %}<li class="chip">{{ config.langues }}</li>{% endif %}
+    </ul>
+    {% endif %}
+  </div>
+</section>
+{% endif %}

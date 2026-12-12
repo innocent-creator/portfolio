@@ -1,0 +1,5 @@
+{% load site_extras %}
+<figcaption class="quote__author">
+  {% if t.photo %}<img class="quote__avatar" src="{% img_src t.photo 96 %}" alt="" width="40" height="40" loading="lazy" decoding="async">{% endif %}
+  <span>{{ t.nom_client }}{% if t.poste or t.entreprise %} — {% if t.poste %}{{ t.poste }}{% endif %}{% if t.poste and t.entreprise %}, {% endif %}{% if t.entreprise %}{{ t.entreprise }}{% endif %}{% endif %}</span>
+</figcaption>
