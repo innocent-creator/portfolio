@@ -7,10 +7,9 @@
 :root {
   --ink: #17191c;
   --white: #ffffff;
-  --bg-soft: #fafafb;
   --card: #f2f2f3;
   --text-2: #4a4e57;
-  --text-3: #555963;
+  --text-3: #4a4e57; /* AA sur le dégradé, y compris ses zones les plus foncées */
   --text-body: #3d4048;
   --border: #ececee;
   --border-strong: #e2e2e5;
@@ -47,13 +46,23 @@
   --shadow-float-soft: 0 10px 30px rgba(23, 25, 28, .12), 0 0 0 1px rgba(23, 25, 28, .06);
   --ease: cubic-bezier(.2, .7, .2, 1);
 
-  --hero-gradient:
+  --page-bg: #e6e9f8;
+  --page-gradient:
     radial-gradient(55% 60% at 12% 0%, #c9d3f5 0%, rgba(201, 211, 245, 0) 70%),
     radial-gradient(45% 50% at 92% 18%, #dbd2f3 0%, rgba(219, 210, 243, 0) 72%),
-    radial-gradient(40% 40% at 70% 95%, rgba(246, 205, 182, .6) 0%, rgba(246, 205, 182, 0) 70%),
-    linear-gradient(180deg, #e3e7f7 0%, #eaecf9 75%, #ffffff 100%);
+    radial-gradient(45% 45% at 75% 100%, rgba(246, 205, 182, .55) 0%, rgba(246, 205, 182, 0) 70%),
+    linear-gradient(180deg, #e3e7f7 0%, #e8eaf9 100%);
+  --line-on-bg: rgba(23, 25, 28, .10);
+  --glass: rgba(255, 255, 255, .6);
+  --glass-border: 1px solid rgba(255, 255, 255, .7);
+  --glass-blur: blur(12px);
 
   --loop-fade: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+/* Mobile : le flou coûte des images pendant le scroll (mesuré, CPU ×4) pour un gain
+   quasi nul sur un dégradé uni → blanc à 80 % sans flou. */
+@media (max-width: 760px) {
+  :root { --glass: rgba(255, 255, 255, .8); --glass-blur: none; }
 }
 
 /* ---------- 2. Base ---------- */
@@ -67,13 +76,22 @@ html {
 
 body {
   margin: 0;
-  background: var(--white);
+  background: var(--page-bg);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 17px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
+}
+
+/* Fond unique de la page : couche fixe derrière tout le contenu.
+   (`background-attachment: fixed` est ignoré par Safari iOS.) */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: -1;
+  pointer-events: none;
+  background: var(--page-gradient);
 }
 
 img { display: block; max-width: 100%; height: auto; }
@@ -88,7 +106,7 @@ a:hover { color: var(--sienna); }
   outline-offset: 3px;
   border-radius: 6px;
 }
-.section--dark :focus-visible,
+.section--dark :focus-visible { outline-color: var(--peach); }
 
 .visually-hidden {
   position: absolute !important;
@@ -115,8 +133,13 @@ a:hover { color: var(--sienna); }
 
 .section { padding-block: var(--section-y); }
 .section > .container { padding-block: 0; }
-.section--tint { background: var(--bg-soft); }
-.section--dark { background: var(--dark); color: var(--dark-text); }
+.section--dark {
+  margin-inline: 16px;
+  border-radius: var(--radius-2xl);
+  background: var(--dark); color: var(--dark-text);
+  overflow: hidden; /* le carrousel suit les coins arrondis */
+}
+@media (min-width: 561px) { .section--dark { margin-inline: 24px; } }
 .section--dark a { color: var(--dark-text); }
 .section--dark a:hover { color: var(--peach); }
 
@@ -197,10 +220,13 @@ a:hover { color: var(--sienna); }
 .chips { display: flex; flex-wrap: wrap; gap: 12px; }
 .chip {
   padding: 10px 18px; border-radius: var(--radius-pill);
-  background: var(--card); font-size: 15px; color: var(--ink);
+  background: var(--glass); border: var(--glass-border);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  font-size: 15px; color: var(--ink);
 }
 .chip--sm { padding: 4px 10px; font-size: 12px; }
 .band-card .chips { gap: 6px; margin-top: 10px; }
+.band-card .chip { background: var(--card); border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* Availability badge */
 .badge {
@@ -301,14 +327,6 @@ html:not(.js) .site-header {
 }
 
 /* ---------- 7. Hero ---------- */
-/* Le fond remonte sous la navigation (transparente en haut de page) :
-   menu + hero forment un seul bloc visuel, sans casser le menu sticky. */
-.hero-bg {
-  margin-top: calc(-1 * var(--header-h));
-  padding-top: var(--header-h);
-  background: var(--hero-gradient);
-}
-html:not(.js) .hero-bg { margin-top: 0; padding-top: 0; }
 .hero {
   display: flex; flex-wrap: wrap; align-items: center; gap: 56px;
   padding-top: clamp(32px, 5vw, 56px);
@@ -374,7 +392,7 @@ html:not(.js) .hero-bg { margin-top: 0; padding-top: 0; }
 /* ---------- 8. Marquee (tech strip) ---------- */
 .marquee {
   padding: 22px var(--gutter);
-  border-block: 1px solid var(--border);
+  border-block: 1px solid var(--line-on-bg);
   overflow: hidden;
 }
 .marquee__list {
@@ -391,9 +409,9 @@ html:not(.js) .hero-bg { margin-top: 0; padding-top: 0; }
 .service {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 32px;
   padding: 28px 0;
-  border-top: 1px solid var(--border-strong);
+  border-top: 1px solid var(--line-on-bg);
 }
-.service:last-child { border-bottom: 1px solid var(--border-strong); }
+.service:last-child { border-bottom: 1px solid var(--line-on-bg); }
 .service__num { width: 48px; font-size: 14px; color: var(--text-3); }
 .service__title {
   flex: 1 1 280px; min-width: 0;
@@ -480,7 +498,11 @@ html:not(.js) .hero-bg { margin-top: 0; padding-top: 0; }
 .project-loop .project-card__media { aspect-ratio: 16 / 8; }
 
 /* ---------- 11. Process ---------- */
-.step { padding: 28px; border-radius: var(--radius-lg); background: var(--card); }
+.step {
+  padding: 28px; border-radius: var(--radius-lg);
+  background: var(--glass); border: var(--glass-border);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
 .step__num { display: block; font-family: var(--font-serif); font-size: 56px; line-height: 1; color: var(--sienna); }
 .step__title { margin: 20px 0 8px; font-size: 20px; font-weight: 500; }
 .step__text { font-size: 15px; color: var(--text-2); }
@@ -559,13 +581,38 @@ html:not(.js) .hero-bg { margin-top: 0; padding-top: 0; }
 
 /* ---------- 14. Footer ---------- */
 .site-footer {
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px;
-  padding-top: 32px; padding-bottom: 48px;
-  border-top: 1px solid var(--border);
-  font-size: 14px; color: var(--text-3);
+  padding-block: clamp(48px, 7vw, 80px) 32px;
+  border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+  background: var(--dark); color: #e8e8ea;
+  font-size: 15px;
 }
-.site-footer a { color: var(--text-3); }
-.site-footer a:hover { color: var(--ink); }
+.site-footer a { color: #e8e8ea; text-decoration: none; }
+.site-footer a:hover { color: var(--peach); text-decoration: underline; }
+.site-footer :focus-visible { outline-color: var(--peach); }
+.site-footer__grid {
+  display: grid; gap: 40px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 761px) {
+  .site-footer__grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 48px; }
+}
+.logo--footer { font-size: 34px; }
+.site-footer .logo__dot { color: var(--peach); }
+.site-footer__tagline { margin-top: 16px; max-width: 360px; color: var(--dark-muted); }
+.site-footer__heading {
+  margin-bottom: 16px;
+  font-size: 13px; font-weight: 400; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--dark-muted);
+}
+.site-footer__list { display: flex; flex-direction: column; gap: 10px; }
+.site-footer__email { overflow-wrap: anywhere; }
+.site-footer__bottom {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px;
+  margin-top: clamp(40px, 6vw, 64px); padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  font-size: 14px; color: var(--dark-muted);
+}
+.site-footer__bottom a { color: var(--dark-muted); }
 
 /* ---------- 15. 404 ---------- */
 .notfound { min-height: 80vh; display: flex; flex-direction: column; justify-content: center; gap: 24px; padding-block: 80px; }

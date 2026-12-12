@@ -1,5 +1,40 @@
 {% load i18n %}
-<footer class="site-footer container">
-  {% if config.footer_texte %}<p>{{ config.footer_texte }}</p>{% endif %}
-  <a href="#top">{% translate "Retour en haut" %} <span aria-hidden="true">↑</span></a>
+<footer class="site-footer">
+  <div class="container">
+    <div class="site-footer__grid">
+      <div class="site-footer__brand">
+        <a href="#top" class="logo logo--footer">{% firstof config.nom_court config.nom_complet %}<span class="logo__dot">.</span></a>
+        {% if config.footer_accroche %}<p class="site-footer__tagline">{{ config.footer_accroche }}</p>{% endif %}
+      </div>
+
+      <nav class="site-footer__col" aria-label="{% translate 'Navigation du pied de page' %}">
+        <h2 class="site-footer__heading">{% translate "Navigation" %}</h2>
+        <ul class="site-footer__list" role="list">
+          {% if config.bio or config.apropos_titre %}<li><a href="#about">{% translate "À propos" %}</a></li>{% endif %}
+          {% if services %}<li><a href="#services">{% translate "Services" %}</a></li>{% endif %}
+          {% if has_projects %}<li><a href="#work">{% translate "Projets" %}</a></li>{% endif %}
+          {% if steps %}<li><a href="#process">{% translate "Méthode" %}</a></li>{% endif %}
+          {% if featured_testimonial %}<li><a href="#avis">{% translate "Avis" %}</a></li>{% endif %}
+          <li><a href="#contact">{% translate "Contact" %}</a></li>
+        </ul>
+      </nav>
+
+      {% if config.email or config.github or config.linkedin or config.whatsapp %}
+      <div class="site-footer__col">
+        <h2 class="site-footer__heading">{% translate "Contact" %}</h2>
+        <ul class="site-footer__list" role="list">
+          {% if config.email %}<li><a href="mailto:{{ config.email }}" class="site-footer__email">{{ config.email }}</a></li>{% endif %}
+          {% if config.github %}<li><a href="{{ config.github }}" target="_blank" rel="noopener me">GitHub</a></li>{% endif %}
+          {% if config.linkedin %}<li><a href="{{ config.linkedin }}" target="_blank" rel="noopener me">LinkedIn</a></li>{% endif %}
+          {% if config.whatsapp %}<li><a href="{{ config.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a></li>{% endif %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="site-footer__bottom">
+      <p>© {% now "Y" %} {% firstof config.footer_texte config.nom_complet %}</p>
+      <a href="#top">{% translate "Retour en haut" %} <span aria-hidden="true">↑</span></a>
+    </div>
+  </div>
 </footer>

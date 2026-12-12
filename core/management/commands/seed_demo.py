@@ -57,7 +57,9 @@ SITE = {
     'upwork': 'https://www.upwork.com/',
     'malt': '',
     'fiverr': '',
-    'footer_texte': '© Innocent ATCHA — Développeur fullstack, Bénin',
+    'whatsapp': '',
+    'footer_accroche': 'Des applications web solides pour startups et PME, conçues depuis le Bénin.',
+    'footer_texte': 'Innocent ATCHA — Développeur fullstack, Bénin',
     'meta_titre': 'Innocent ATCHA — Développeur fullstack Django, FastAPI & React',
     'meta_description': (
         'Développeur fullstack basé au Bénin : applications web, API et dashboards '

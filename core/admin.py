@@ -41,9 +41,12 @@ class SiteConfigAdmin(admin.ModelAdmin):
         ('Contact & réseaux', {
             'fields': (
                 'contact_titre', 'contact_texte', 'email',
-                'github', 'linkedin', 'twitter', 'upwork', 'malt', 'fiverr',
-                'footer_texte',
+                'github', 'linkedin', 'whatsapp', 'twitter', 'upwork', 'malt', 'fiverr',
             ),
+        }),
+        ('Pied de page', {
+            'fields': ('footer_accroche', 'footer_texte'),
+            'description': 'L’année du copyright est ajoutée automatiquement.',
         }),
         ('SEO', {
             'fields': ('meta_titre', 'meta_description', 'og_image'),

@@ -56,7 +56,11 @@ class SiteConfig(models.Model):
     methode_titre = models.CharField('Méthode — titre', max_length=200, blank=True)
     contact_titre = models.CharField('Contact — titre', max_length=200, blank=True, help_text='*mot* = italique.')
     contact_texte = models.CharField('Contact — texte', max_length=250, blank=True)
-    footer_texte = models.CharField('Texte du pied de page', max_length=200, blank=True)
+    whatsapp = models.URLField('Lien WhatsApp', blank=True, help_text='Ex. https://wa.me/229XXXXXXXX. Vide = masqué.')
+    footer_accroche = models.CharField('Pied de page — phrase de positionnement', max_length=200, blank=True)
+    footer_texte = models.CharField('Pied de page — ligne de copyright', max_length=200, blank=True,
+                                    help_text='Affiché après « © année ». Ex. « Innocent ATCHA — Développeur fullstack, Bénin ». '
+                                              'Vide = nom complet.')
 
     # ── Plateformes freelance ──
     upwork = models.URLField(blank=True)

@@ -1,7 +1,8 @@
 from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
+from django.utils import timezone
 
-from .models import BudgetRange, ContactMessage, Project, Testimonial
+from .models import BudgetRange, ContactMessage, Project, SiteConfig, Testimonial
 from .templatetags.site_extras import emphasis, img_src
 
 TEST_SETTINGS = dict(SECURE_SSL_REDIRECT=False, STORAGES={
@@ -57,6 +58,20 @@ class PublicSiteTests(TestCase):
         html = self.client.get('/').content.decode()
         self.assertNotIn('{#', html)
         self.assertNotIn('copie décorative', html)
+
+    def test_footer_driven_by_admin(self):
+        footer = self.client.get('/').content.decode().split('<footer')[1]
+        self.assertIn(f'© {timezone.now().year} Innocent ATCHA — Développeur fullstack, Bénin', footer)
+        self.assertIn('Des applications web solides', footer)
+        for anchor in ('#about', '#services', '#work', '#process', '#avis', '#contact', '#top'):
+            self.assertIn(f'href="{anchor}"', footer)
+        self.assertIn('mailto:contact@example.com', footer)
+        self.assertNotIn('WhatsApp', footer)
+
+        SiteConfig.objects.update(whatsapp='https://wa.me/22900000000', footer_texte='')
+        footer = self.client.get('/').content.decode().split('<footer')[1]
+        self.assertIn('href="https://wa.me/22900000000"', footer)
+        self.assertIn(f'© {timezone.now().year} Innocent ATCHA</p>', footer)
 
     def test_minimal_admin_renders_without_empty_blocks(self):
         call_command('seed_demo', minimal=True, verbosity=0)
