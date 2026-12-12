@@ -71,7 +71,7 @@ class SiteConfig(models.Model):
     meta_titre = models.CharField('Titre de la page (SEO)', max_length=70, blank=True)
     meta_description = models.CharField('Meta description (SEO)', max_length=170, blank=True)
     og_image = models.ImageField('Image de partage (Open Graph)', upload_to='seo/', blank=True, null=True,
-                                 help_text='1200×630 conseillé. Vide = photo de profil.')
+                                 help_text='1200×630 conseillé. Vide = image par défaut (logo + nom).')
 
     class Meta:
         verbose_name = 'Configuration du site'

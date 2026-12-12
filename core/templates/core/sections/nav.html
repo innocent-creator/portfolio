@@ -1,7 +1,7 @@
 {% load i18n %}
 <header class="site-header">
   <div class="container site-header__inner">
-    <a href="#top" class="logo">{% firstof config.nom_court config.nom_complet %}<span class="logo__dot">.</span></a>
+    {% include "core/partials/logo.html" %}
 
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-menu">
       <span class="nav-toggle__bars" aria-hidden="true"></span>

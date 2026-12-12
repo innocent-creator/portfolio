@@ -77,6 +77,16 @@ class PublicSiteTests(TestCase):
         self.assertIn('href="https://wa.me/22900000000"', footer)
         self.assertIn(f'© {timezone.now().year} Innocent ATCHA</p>', footer)
 
+    def test_logo_inline_in_menu_and_footer(self):
+        html = self.client.get('/').content.decode()
+        self.assertEqual(html.count('aria-label="Innocent ATCHA — accueil"'), 2)
+        self.assertEqual(html.count('class="logo__mark"'), 2)
+        self.assertIn('stroke="var(--logo-accent, #22d3ee)"', html)
+        self.assertIn('class="logo logo--footer"', html)
+        self.assertNotIn('logo__dot', html)
+        self.assertIn('/static/img/og-image.png', html)
+        self.assertIn('img/favicon-32.png?v=', html)
+
     def test_assets_are_cache_busted(self):
         html = self.client.get('/').content.decode()
         self.assertRegex(html, r'href="/static/css/site\.css\?v=[0-9a-f]{10}"')

@@ -194,9 +194,13 @@ textarea:focus-visible,
   border: none;
 }
 .app-header .brand-image,
-.app-sidebar .brand-image,
-.login-logo img {
-  display: none;
+.app-sidebar .brand-image {
+  width: 32px; height: 32px;
+  margin: 0 8px 0 0 !important;
+  border-radius: 8px;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  object-fit: contain;
 }
 
 /* ---------------------------------------------------------------------------
@@ -723,6 +727,12 @@ input[type="radio"] {
 .login-logo {
   margin-bottom: 1.5rem;
   text-align: center;
+}
+/* Logo (favicon.svg) centré au-dessus de la carte de connexion. */
+.login-logo img {
+  display: block;
+  width: 64px; height: 64px;
+  margin: 0 auto;
 }
 .login-logo a b {
   font-size: 2.75rem;

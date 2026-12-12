@@ -1,0 +1,14 @@
+{% load i18n %}{% comment %}
+Logo (goutte) + nom, en un seul lien vers le haut de page.
+SVG en ligne (copie des tracés de static/img/logo-mark.svg) : le contour suit
+`currentColor`, la vague suit `--logo-accent`. `variant` = « footer » pour la
+version sur fond sombre.
+{% endcomment %}
+<a href="#top" class="logo{% if variant %} logo--{{ variant }}{% endif %}" aria-label="{{ config.nom_complet }} — {% translate 'accueil' %}">
+  <svg class="logo__mark" viewBox="0 0 120 152" fill="none" aria-hidden="true" focusable="false">
+    <path d="M60 8 C46 26 14 66 14 98 A46 46 0 0 0 106 98 C106 66 74 26 60 8 Z" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M44 84 L28 102 L44 120 M76 84 L92 102 L76 120" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M50 105 C52 98 58 96 60 101 S67 105 70 98" stroke="var(--logo-accent, #22d3ee)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <span class="logo__text">{% firstof config.nom_court config.nom_complet %}</span>
+</a>

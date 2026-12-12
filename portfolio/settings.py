@@ -142,9 +142,11 @@ REST_FRAMEWORK = {
 JAZZMIN_SETTINGS = {
     "site_title": "Portfolio Admin",
     "site_header": "Portfolio — Innocent ATCHA",
-    "site_brand": "Innocent.",
-    "site_logo": "",
-    "login_logo": "",
+    "site_brand": "Innocent",
+    "site_logo": "img/favicon.svg",
+    "login_logo": "img/favicon.svg",
+    "site_icon": "img/favicon.svg",
+    "site_logo_classes": "",  # carré arrondi, pas de cercle
     "welcome_sign": "Bienvenue dans votre espace d'administration",
     "copyright": "Innocent ATCHA",
     "search_model": ["core.ContactMessage", "core.Project"],

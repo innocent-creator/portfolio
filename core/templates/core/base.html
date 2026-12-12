@@ -15,14 +15,18 @@
   {% if page_description %}<meta property="og:description" content="{{ page_description }}">{% endif %}
   {% if config.og_image %}
   <meta property="og:image" content="{% img_src config.og_image 1200 as og %}{% absolute_url og %}">
-  {% elif config.photo %}
-  <meta property="og:image" content="{% img_src config.photo 1200 as og %}{% absolute_url og %}">
+  {% else %}
+  {# Image par défaut : logo + nom sur fond bleu nuit (static/img/og-image.png). #}
+  <meta property="og:image" content="{% static 'img/og-image.png' as og %}{% absolute_url og %}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ config.nom_complet }}{% if config.titre %} — {{ config.titre }}{% endif %}">
   {% endif %}
   <meta name="twitter:card" content="summary_large_image">
 
-  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
-  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32x32.png' %}">
-  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/apple-touch-icon.png' %}">
+  <link rel="icon" type="image/svg+xml" href="{% asset 'img/favicon.svg' %}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% asset 'img/favicon-32.png' %}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% asset 'img/apple-touch-icon.png' %}">
   <meta name="theme-color" content="#dfe4f6">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
