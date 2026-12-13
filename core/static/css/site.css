@@ -88,10 +88,10 @@
   --ease: cubic-bezier(.2, .7, .2, 1);
 
   /* Fond de page : bleu lavande presque uni, plus lumineux au centre-haut. */
-  --page-bg: #dfe4f6;
+  --page-bg: #f0f0f7;
   --line-on-bg: rgba(23, 25, 28, .10);
   /* Cartes posées sur le fond */
-  --surface: rgba(126, 126, 232, 0.75);
+  --surface: rgba(221, 221, 237, 0.75);
   --surface-border: 1px solid rgba(255, 255, 255, .9);
 
   --loop-fade: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Innocent ATCHA — Développeur fullstack</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+a{color:#17191c}a:hover{color:#5d2a1a}
+*{box-sizing:border-box}
+</style>
+</helmet>
+<div style="width: 100%; font-family: Inter, system-ui, sans-serif; color: #17191c; background: #ffffff; font-size: 17px; line-height: 1.55">
+
+<!-- NAV -->
+<header style="max-width: 1200px; margin: 0 auto; padding: 24px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+  <a href="#top" style="font-family: 'Instrument Serif', Georgia, serif; font-size: 30px; text-decoration: none; letter-spacing: -0.5px">Innocent<span style="color: #5d2a1a">.</span></a>
+  <nav aria-label="Navigation principale" style="display: flex; flex-wrap: wrap; gap: 28px; font-size: 15px">
+    <a href="#about" style="text-decoration: none; color: #555963">À propos</a>
+    <a href="#services" style="text-decoration: none; color: #555963">Services</a>
+    <a href="#work" style="text-decoration: none; color: #555963">Projets</a>
+    <a href="#process" style="text-decoration: none; color: #555963">Méthode</a>
+    <a href="#avis" style="text-decoration: none; color: #555963">Avis</a>
+  </nav>
+  <div style="display: flex; align-items: center; gap: 12px">
+    <span style="font-size: 14px; color: #555963">FR / <a href="#" style="color: #555963">EN</a></span>
+    <a href="#contact" style="text-decoration: none; background: #17191c; color: #ffffff; padding: 12px 22px; border-radius: 9999px; font-size: 15px; font-weight: 500">Démarrer un projet</a>
+  </div>
+</header>
+
+<!-- HERO -->
+<section id="top" style="max-width: 1200px; margin: 0 auto; padding: 56px 24px 96px; display: flex; flex-wrap: wrap; gap: 56px; align-items: center">
+  <div style="flex: 999 1 520px; min-width: 0">
+    <p style="display: inline-flex; align-items: center; gap: 10px; margin: 0 0 28px; padding: 8px 16px; border-radius: 9999px; background: #f2f2f3; font-size: 14px; color: #3d4048">
+      <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #2f8f5b"></span>Disponible pour de nouveaux projets
+    </p>
+    <h1 style="margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: clamp(48px, 7vw, 92px); line-height: 1.02; letter-spacing: -2px">Je transforme vos idées en <em style="color: #5d2a1a">produits web</em> qui font tourner votre business.</h1>
+    <p style="margin: 28px 0 0; max-width: 560px; font-size: 19px; color: #4a4e57">Développeur fullstack basé au Bénin. J'accompagne startups et PME, partout dans le monde, de l'idée au déploiement avec Django, FastAPI et React.</p>
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px">
+      <a href="#work" style="text-decoration: none; background: #17191c; color: #ffffff; padding: 15px 26px; border-radius: 9999px; font-weight: 500">Voir mes projets →</a>
+      <a href="#contact" style="text-decoration: none; border: 1px solid #17191c; padding: 14px 26px; border-radius: 9999px; font-weight: 500">Réserver un appel</a>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 32px; margin-top: 48px">
+      <div><div style="font-family: 'Instrument Serif', Georgia, serif; font-size: 44px; line-height: 1">3+</div><div style="font-size: 14px; color: #555963">ans d'expérience</div></div>
+      <div><div style="font-family: 'Instrument Serif', Georgia, serif; font-size: 44px; line-height: 1">20+</div><div style="font-size: 14px; color: #555963">projets réalisés</div></div>
+      <div><div style="font-family: 'Instrument Serif', Georgia, serif; font-size: 44px; line-height: 1">15+</div><div style="font-size: 14px; color: #555963">clients satisfaits</div></div>
+    </div>
+  </div>
+
+  <div style="flex: 1 1 400px; min-width: 0; position: relative; padding: 24px 0 40px">
+    <div data-picture-slot style="width: 100%; max-width: 440px; aspect-ratio: 4 / 5; margin-left: auto; border-radius: 28px; background: #fbe1d1; color: #5d2a1a; display: flex; align-items: center; justify-content: center; font-size: 15px">Ton portrait</div>
+    <div style="position: absolute; left: 0; top: 40px; width: 250px; background: #17191c; color: #e8e8ea; border-radius: 18px; padding: 18px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.7; box-shadow: 0 20px 40px rgba(23,25,28,.18); transform: rotate(-3deg)">
+      <div style="color: #8a8e98">@app.get("/orders")</div>
+      <div>async def list_orders():</div>
+      <div style="padding-left: 16px">return <span style="color: #fbe1d1">await</span> repo.all()</div>
+    </div>
+    <div style="position: absolute; left: 24px; bottom: 0; width: 220px; background: #ffffff; border-radius: 18px; padding: 18px; box-shadow: 0 10px 30px rgba(23,25,28,.12), 0 0 0 1px rgba(23,25,28,.06); transform: rotate(2deg)">
+      <div style="font-size: 13px; color: #555963">Stack principale</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px">
+        <span style="font-size: 12px; padding: 4px 10px; border-radius: 9999px; background: #f2f2f3">Django</span>
+        <span style="font-size: 12px; padding: 4px 10px; border-radius: 9999px; background: #f2f2f3">FastAPI</span>
+        <span style="font-size: 12px; padding: 4px 10px; border-radius: 9999px; background: #f2f2f3">React</span>
+        <span style="font-size: 12px; padding: 4px 10px; border-radius: 9999px; background: #f2f2f3">PostgreSQL</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BANDEAU TECH -->
+<div style="border-top: 1px solid #ececee; border-bottom: 1px solid #ececee; padding: 22px 24px; overflow: hidden">
+  <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 36px; font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 30px; color: #3d4048">
+    <span>Python</span><span aria-hidden="true" style="color: #c9a08a">✦</span><span>Django</span><span aria-hidden="true" style="color: #c9a08a">✦</span><span>FastAPI</span><span aria-hidden="true" style="color: #c9a08a">✦</span><span>React</span><span aria-hidden="true" style="color: #c9a08a">✦</span><span>PostgreSQL</span><span aria-hidden="true" style="color: #c9a08a">✦</span><span>Docker</span><span aria-hidden="true" style="color: #c9a08a">✦</span><span>Tailwind</span>
+  </div>
+</div>
+
+<!-- A PROPOS -->
+<section id="about" style="max-width: 1200px; margin: 0 auto; padding: 120px 24px; display: flex; flex-wrap: wrap; gap: 48px 80px">
+  <div style="flex: 1 1 380px; min-width: 0">
+    <p style="margin: 0 0 16px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #555963">À propos</p>
+    <h2 style="margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: clamp(40px, 5vw, 64px); line-height: 1.05; letter-spacing: -1px">Du code, oui. Mais surtout des <em>résultats</em>.</h2>
+  </div>
+  <div style="flex: 1 1 440px; min-width: 0; font-size: 18px; color: #3d4048">
+    <p style="margin: 0 0 20px">Je ne livre pas seulement des fonctionnalités : je cherche d'abord à comprendre votre problème métier, puis je construis l'outil le plus simple qui le résout vraiment.</p>
+    <p style="margin: 0 0 32px">Plateformes e-commerce, API, tableaux de bord, outils internes : je conçois des solutions solides, rapides et faciles à faire évoluer, avec une expertise forte sur Django, FastAPI et React.</p>
+    <div style="display: flex; flex-wrap: wrap; gap: 12px">
+      <span style="padding: 10px 18px; border-radius: 9999px; background: #f2f2f3; font-size: 15px">Basé au Bénin · travail à distance</span>
+      <span style="padding: 10px 18px; border-radius: 9999px; background: #f2f2f3; font-size: 15px">Français · Anglais</span>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services" style="background: #fafafb; padding: 120px 24px">
+  <div style="max-width: 1200px; margin: 0 auto">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 56px">
+      <h2 style="margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: clamp(40px, 5vw, 64px); line-height: 1.05; letter-spacing: -1px">Ce que je fais pour vous</h2>
+      <p style="margin: 0; max-width: 380px; color: #4a4e57">Six façons concrètes de faire avancer votre activité.</p>
+    </div>
+    <div style="display: flex; flex-direction: column">
+      <div style="display: flex; flex-wrap: wrap; gap: 8px 32px; align-items: baseline; padding: 28px 0; border-top: 1px solid #e2e2e5"><span style="width: 48px; font-size: 14px; color: #555963">01</span><h3 style="flex: 1 1 280px; margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 32px">Développement web sur mesure</h3><p style="flex: 1 1 340px; margin: 0; color: #4a4e57">Sites et applications pensés pour vos utilisateurs et vos objectifs.</p></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px 32px; align-items: baseline; padding: 28px 0; border-top: 1px solid #e2e2e5"><span style="width: 48px; font-size: 14px; color: #555963">02</span><h3 style="flex: 1 1 280px; margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 32px">API REST &amp; microservices</h3><p style="flex: 1 1 340px; margin: 0; color: #4a4e57">Des back-ends rapides et sécurisés qui connectent vos outils.</p></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px 32px; align-items: baseline; padding: 28px 0; border-top: 1px solid #e2e2e5"><span style="width: 48px; font-size: 14px; color: #555963">03</span><h3 style="flex: 1 1 280px; margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 32px">Dashboards &amp; analytics</h3><p style="flex: 1 1 340px; margin: 0; color: #4a4e57">Vos données transformées en décisions claires.</p></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px 32px; align-items: baseline; padding: 28px 0; border-top: 1px solid #e2e2e5"><span style="width: 48px; font-size: 14px; color: #555963">04</span><h3 style="flex: 1 1 280px; margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 32px">Applications métier</h3><p style="flex: 1 1 340px; margin: 0; color: #4a4e57">CRM, ERP, RH, gestion de stock adaptés à votre façon de travailler.</p></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px 32px; align-items: baseline; padding: 28px 0; border-top: 1px solid #e2e2e5"><span style="width: 48px; font-size: 14px; color: #555963">05</span><h3 style="flex: 1 1 280px; margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 32px">Conseil &amp; architecture</h3><p style="flex: 1 1 340px; margin: 0; color: #4a4e57">Les bons choix techniques avant d'écrire la première ligne.</p></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px 32px; align-items: baseline; padding: 28px 0; border-top: 1px solid #e2e2e5; border-bottom: 1px solid #e2e2e5"><span style="width: 48px; font-size: 14px; color: #555963">06</span><h3 style="flex: 1 1 280px; margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 32px">Maintenance &amp; optimisation</h3><p style="flex: 1 1 340px; margin: 0; color: #4a4e57">Un produit qui reste rapide, à jour et fiable dans le temps.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- PROJETS -->
+<section id="work" style="background: #17191c; color: #f4f4f5; padding: 120px 24px">
+  <div style="max-width: 1200px; margin: 0 auto">
+    <p style="margin: 0 0 16px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #a3a6af">Projets sélectionnés</p>
+    <h2 style="margin: 0 0 56px; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: clamp(40px, 5vw, 64px); line-height: 1.05; letter-spacing: -1px">Des problèmes réels, <em style="color: #fbe1d1">des solutions qui tournent.</em></h2>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 24px">
+      <article style="background: #fbe1d1; color: #5d2a1a; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 20px">
+        <div aria-hidden="true" style="background: #ffffff; border-radius: 18px; padding: 18px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+          <div style="height: 84px; border-radius: 10px; background: #f6d3be"></div><div style="height: 84px; border-radius: 10px; background: #f2f2f3"></div><div style="height: 84px; border-radius: 10px; background: #f6d3be"></div>
+          <div style="height: 8px; border-radius: 4px; background: #e9e9ec"></div><div style="height: 8px; border-radius: 4px; background: #e9e9ec"></div><div style="height: 8px; border-radius: 4px; background: #e9e9ec"></div>
+          <div style="grid-column: span 3; height: 36px; border-radius: 9999px; background: #17191c"></div>
+        </div>
+        <div style="font-size: 13px; letter-spacing: .08em; text-transform: uppercase">Projet vedette</div>
+        <h3 style="margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 38px; line-height: 1.1">Plateforme e-commerce B2B</h3>
+        <p style="margin: 0; color: #5d2a1a">Catalogue, commandes en gros et paiement en ligne pour des clients professionnels.</p>
+        <p style="margin: 0; font-size: 14px">Django · DRF · React · PostgreSQL · Stripe · Redis</p>
+        <a href="#" style="color: #5d2a1a; font-weight: 500">Voir l'étude de cas →</a>
+      </article>
+
+      <article style="background: #24272c; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 20px">
+        <div aria-hidden="true" style="background: #111316; border-radius: 18px; padding: 18px; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.8; color: #c9ccd3; min-height: 160px">
+          <div><span style="color: #fbe1d1">GET</span> /api/v1/employees?team=sales</div>
+          <div style="color: #8a8e98">200 OK</div>
+          <div>{ "id": 42, "name": "…", "role": "…" }</div>
+        </div>
+        <div style="font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #a3a6af">Projet vedette</div>
+        <h3 style="margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 38px; line-height: 1.1">API de gestion RH</h3>
+        <p style="margin: 0; color: #c9ccd3">Gestion des employés, des congés et des rôles, sécurisée par JWT.</p>
+        <p style="margin: 0; font-size: 14px; color: #a3a6af">FastAPI · PostgreSQL · SQLAlchemy · JWT · Celery · Docker</p>
+        <a href="#" style="color: #fbe1d1; font-weight: 500">Voir l'étude de cas →</a>
+      </article>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 24px; margin-top: 24px">
+      <article style="border: 1px solid #33363c; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+        <h3 style="margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 28px">Dashboard analytics</h3>
+        <p style="margin: 0; font-size: 14px; color: #a3a6af">Django · Chart.js · Celery Beat · Tailwind</p>
+        <a href="#" style="margin-top: auto; color: #f4f4f5; font-size: 15px">Voir →</a>
+      </article>
+      <article style="border: 1px solid #33363c; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+        <h3 style="margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 28px">Application de livraison</h3>
+        <p style="margin: 0; font-size: 14px; color: #a3a6af">Django Channels · WebSocket · React Native</p>
+        <a href="#" style="margin-top: auto; color: #f4f4f5; font-size: 15px">Voir →</a>
+      </article>
+      <article style="border: 1px solid #33363c; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+        <h3 style="margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 28px">Portail éducatif LMS</h3>
+        <p style="margin: 0; font-size: 14px; color: #a3a6af">DRF · Vue.js · PostgreSQL · AWS S3</p>
+        <a href="#" style="margin-top: auto; color: #f4f4f5; font-size: 15px">Voir →</a>
+      </article>
+      <article style="border: 1px solid #33363c; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+        <h3 style="margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 28px">Système de réservation</h3>
+        <p style="margin: 0; font-size: 14px; color: #a3a6af">Laravel · Vue.js · MySQL · Stripe</p>
+        <a href="#" style="margin-top: auto; color: #f4f4f5; font-size: 15px">Voir →</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- METHODE -->
+<section id="process" style="max-width: 1200px; margin: 0 auto; padding: 120px 24px">
+  <h2 style="margin: 0 0 56px; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: clamp(40px, 5vw, 64px); line-height: 1.05; letter-spacing: -1px">Comment on travaille ensemble</h2>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 24px">
+    <div style="background: #f2f2f3; border-radius: 24px; padding: 28px"><div style="font-family: 'Instrument Serif', Georgia, serif; font-size: 56px; line-height: 1; color: #5d2a1a">01</div><h3 style="margin: 20px 0 8px; font-size: 20px; font-weight: 500">Comprendre</h3><p style="margin: 0; font-size: 15px; color: #4a4e57">Un appel pour cerner votre besoin, vos utilisateurs et vos priorités.</p></div>
+    <div style="background: #f2f2f3; border-radius: 24px; padding: 28px"><div style="font-family: 'Instrument Serif', Georgia, serif; font-size: 56px; line-height: 1; color: #5d2a1a">02</div><h3 style="margin: 20px 0 8px; font-size: 20px; font-weight: 500">Concevoir</h3><p style="margin: 0; font-size: 15px; color: #4a4e57">Une proposition claire : périmètre, architecture, délais et budget.</p></div>
+    <div style="background: #f2f2f3; border-radius: 24px; padding: 28px"><div style="font-family: 'Instrument Serif', Georgia, serif; font-size: 56px; line-height: 1; color: #5d2a1a">03</div><h3 style="margin: 20px 0 8px; font-size: 20px; font-weight: 500">Développer</h3><p style="margin: 0; font-size: 15px; color: #4a4e57">Des livraisons régulières que vous testez au fur et à mesure.</p></div>
+    <div style="background: #f2f2f3; border-radius: 24px; padding: 28px"><div style="font-family: 'Instrument Serif', Georgia, serif; font-size: 56px; line-height: 1; color: #5d2a1a">04</div><h3 style="margin: 20px 0 8px; font-size: 20px; font-weight: 500">Livrer &amp; suivre</h3><p style="margin: 0; font-size: 15px; color: #4a4e57">Mise en ligne, documentation et accompagnement après le lancement.</p></div>
+  </div>
+</section>
+
+<!-- AVIS -->
+<section id="avis" style="background: #fafafb; padding: 120px 24px">
+  <div style="max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px">
+    <figure style="margin: 0; grid-column: 1 / -1; padding: 8px 0 32px">
+      <blockquote style="margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-size: clamp(30px, 4vw, 48px); line-height: 1.15; letter-spacing: -0.5px">« [Citation exacte de Kofi Asante sur la qualité du travail et les délais.] »</blockquote>
+      <figcaption style="margin-top: 20px; font-size: 15px; color: #4a4e57">Kofi Asante — CEO, TechBenin Solutions</figcaption>
+    </figure>
+    <figure style="margin: 0; background: #ffffff; border: 1px solid #ececee; border-radius: 24px; padding: 28px">
+      <blockquote style="margin: 0; font-size: 17px">« [Citation exacte de Fatou Diallo.] »</blockquote>
+      <figcaption style="margin-top: 16px; font-size: 14px; color: #4a4e57">Fatou Diallo — Directrice digitale, AfricaTech</figcaption>
+    </figure>
+    <figure style="margin: 0; background: #ffffff; border: 1px solid #ececee; border-radius: 24px; padding: 28px">
+      <blockquote style="margin: 0; font-size: 17px">« [Citation exacte d'Emmanuel Mensah.] »</blockquote>
+      <figcaption style="margin-top: 16px; font-size: 14px; color: #4a4e57">Emmanuel Mensah — CTO, StartupGhana</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" style="max-width: 1200px; margin: 0 auto; padding: 120px 24px">
+  <div style="background: #fbe1d1; color: #5d2a1a; border-radius: 32px; padding: clamp(28px, 5vw, 64px); display: flex; flex-wrap: wrap; gap: 48px">
+    <div style="flex: 1 1 340px; min-width: 0">
+      <h2 style="margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: clamp(44px, 6vw, 76px); line-height: 1; letter-spacing: -1.5px">Un projet en tête ? <em>Parlons-en.</em></h2>
+      <p style="margin: 24px 0 32px; font-size: 18px">Réponse sous 24 h. Premier appel gratuit, sans engagement.</p>
+      <a href="mailto:innocentatcha32@gmail.com" style="font-size: 20px; font-weight: 500; color: #5d2a1a; overflow-wrap: anywhere">innocentatcha32@gmail.com</a>
+      <div style="display: flex; gap: 20px; margin-top: 20px; font-size: 15px">
+        <a href="https://github.com/innocentatcha" style="color: #5d2a1a">GitHub</a>
+        <a href="https://linkedin.com/in/innocent-atcha-04a7a4352" style="color: #5d2a1a">LinkedIn</a>
+      </div>
+    </div>
+    <form style="flex: 1 1 380px; min-width: 0; background: #ffffff; border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 14px; color: #17191c">
+      <label style="font-size: 14px; font-weight: 500">Nom<input type="text" style="display: block; width: 100%; margin-top: 6px; padding: 13px 16px; border: none; border-radius: 14px; background: #f2f2f3; font: inherit; font-weight: 400"></label>
+      <label style="font-size: 14px; font-weight: 500">Email<input type="email" style="display: block; width: 100%; margin-top: 6px; padding: 13px 16px; border: none; border-radius: 14px; background: #f2f2f3; font: inherit; font-weight: 400"></label>
+      <label style="font-size: 14px; font-weight: 500">Budget estimé<select style="display: block; width: 100%; margin-top: 6px; padding: 13px 16px; border: none; border-radius: 14px; background: #f2f2f3; font: inherit; font-weight: 400"><option>[FOURCHETTE 1]</option><option>[FOURCHETTE 2]</option><option>[FOURCHETTE 3]</option></select></label>
+      <label style="font-size: 14px; font-weight: 500">Votre projet<textarea rows="4" style="display: block; width: 100%; margin-top: 6px; padding: 13px 16px; border: none; border-radius: 14px; background: #f2f2f3; font: inherit; font-weight: 400; resize: vertical"></textarea></label>
+      <button type="submit" style="margin-top: 6px; padding: 15px; border: none; border-radius: 9999px; background: #17191c; color: #ffffff; font: inherit; font-weight: 500; cursor: pointer">Envoyer le message</button>
+    </form>
+  </div>
+</section>
+
+<footer style="max-width: 1200px; margin: 0 auto; padding: 32px 24px 48px; border-top: 1px solid #ececee; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 14px; color: #555963">
+  <span>© Innocent ATCHA — Développeur fullstack, Bénin</span>
+  <a href="#top" style="color: #555963">Retour en haut ↑</a>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":6100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
