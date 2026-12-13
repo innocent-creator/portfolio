@@ -88,12 +88,12 @@ def _page_context(form=None):
     # Cartes vedettes : lavande / sombre en alternance, dans l'ordre de l'admin.
     for i, project in enumerate(p for p in projects if p.en_vedette):
         project.card_variant = 'tint' if i % 2 == 0 else 'ink'
-    testimonials = list(Testimonial.objects.filter(visible=True).select_related('project'))
-    featured_testimonial = next((t for t in testimonials if t.en_vedette), testimonials[0] if testimonials else None)
-    other_testimonials = [t for t in testimonials if t is not featured_testimonial]
-    # Mise en page selon le nombre d'avis : 1 = carte centrée, 2 = deux colonnes,
-    # 3+ = vedette à gauche sur 2 rangées, 2 avis empilés à droite, le reste dessous.
-    testimonials_layout = {0: '', 1: 'one', 2: 'two'}.get(len(testimonials), 'three')
+    testimonials = list(Testimonial.objects.filter(visible=True))
+    # Titre chiffré seulement à partir de 3 avis, et uniquement avec les vraies données.
+    testimonials_summary = None
+    if len(testimonials) >= 3:
+        moyenne = sum(t.note for t in testimonials) / len(testimonials)
+        testimonials_summary = {'count': len(testimonials), 'average': f'{moyenne:.1f}'.replace('.', ',')}
 
     stats = [
         (n, label) for n, label in (
@@ -116,10 +116,8 @@ def _page_context(form=None):
         # Carrousel infini à partir de 3 projets ; en dessous, grille classique.
         'projects_loop': len(projects) >= 3,
         'steps': MethodStep.objects.filter(visible=True),
-        'featured_testimonial': featured_testimonial,
-        'testimonials_layout': testimonials_layout,
-        'side_testimonials': other_testimonials[:2],
-        'more_testimonials': other_testimonials[2:],
+        'testimonials': testimonials,
+        'testimonials_summary': testimonials_summary,
         'form': form or ContactForm(),
     }
 

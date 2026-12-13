@@ -80,29 +80,28 @@ class PublicSiteTests(TestCase):
     def _avis(self):
         return self.client.get('/').content.decode().split('id="avis"')[1].split('</section>')[0]
 
-    def test_testimonials_layout_follows_count(self):
+    def test_reviews_title_from_real_data(self):
         html = self._avis()
-        self.assertIn('quotes quotes--three', html)
-        self.assertNotIn('quotes-more', html)
+        # 3 avis de démo : notes 5, 5, 4 → 4,7
+        self.assertIn('<em>3</em> avis, <em>4,7</em> de moyenne', html)
+        self.assertIn('aria-roledescription="carrousel"', html)
+        self.assertIn('aria-label="Avis 1 sur 3"', html)
+        self.assertIn('aria-label="Note : 4 sur 5"', html)
+        self.assertIn('1er août 2025', html)
+        self.assertIn('Client fidèle', html)
+        self.assertIn('>K</span>', html)  # initiale sans photo
+        self.assertIn('«&nbsp;', html)
+        self.assertIn('js/reviews.js?v=', self.client.get('/').content.decode())
+        Testimonial.objects.filter(nom_client='Emmanuel Mensah').update(visible=False)
+        html = self._avis()
+        self.assertNotIn('de moyenne', html)
         self.assertIn('<em>clients</em>', html)
-        self.assertIn('href="https://example.com/" target="_blank" rel="noopener">TechBenin Solutions</a>', html)
-        self.assertIn('Projet : Plateforme e-commerce B2B', html)
-        self.assertIn('>KA</span>', html)  # initiales sans photo
-        Testimonial.objects.create(nom_client='Ada Lovelace', poste='CTO', texte='Bien.', ordre=9)
-        self.assertIn('quotes-more', self._avis())
-        Testimonial.objects.exclude(en_vedette=True).exclude(nom_client='Ada Lovelace').update(visible=False)
-        self.assertIn('quotes quotes--two', self._avis())
-        Testimonial.objects.filter(nom_client='Ada Lovelace').update(visible=False)
-        self.assertIn('quotes quotes--one', self._avis())
 
     def test_testimonial_length_validation(self):
         from django.core.exceptions import ValidationError
-        t = Testimonial(nom_client='X', poste='Y', texte='a' * 250, en_vedette=False)
-        with self.assertRaises(ValidationError):
-            t.full_clean()
-        t.en_vedette = True
-        t.full_clean()  # 250 ≤ 280
-        t.texte = 'a' * 281
+        t = Testimonial(nom_client='X', poste='Y', texte='a' * 260)
+        t.full_clean()
+        t.texte = 'a' * 261
         with self.assertRaises(ValidationError):
             t.full_clean()
 

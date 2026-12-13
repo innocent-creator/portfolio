@@ -194,20 +194,20 @@ class ServiceAdmin(admin.ModelAdmin):
 # ── Testimonial ───────────────────────────────────────────────────────
 @admin.register(Testimonial)
 class TestimonialAdmin(admin.ModelAdmin):
-    list_display  = ('photo_thumb', 'nom_client', 'poste', 'entreprise', 'en_vedette', 'visible', 'ordre')
-    list_editable = ('en_vedette', 'visible', 'ordre')
-    list_filter   = ('visible', 'en_vedette')
+    list_display  = ('photo_thumb', 'nom_client', 'poste', 'entreprise', 'note', 'date', 'is_loyal_client', 'visible', 'ordre')
+    list_editable = ('note', 'is_loyal_client', 'visible', 'ordre')
+    list_filter   = ('visible', 'note', 'is_loyal_client')
     list_per_page = 20
     fieldsets = (
         ('Témoignage', {
             'fields': ('texte', 'nom_client', 'poste', 'entreprise', 'company_url', 'photo', 'project'),
-            'description': 'Citation : 280 caractères max en vedette, 220 sinon. '
-                           '1 avis = carte centrée, 2 = deux colonnes, 3 et plus = vedette à gauche.',
+            'description': 'Citation : 260 caractères max. Dès 3 avis publiés, le titre de la section '
+                           'affiche leur nombre et la note moyenne. Le carrousel démarre quand il y a plus '
+                           'd’avis que de cartes visibles à l’écran (3 sur ordinateur, 2 sur tablette, 1 sur mobile).',
         }),
         ('Affichage', {
-            'fields': ('visible', 'en_vedette', 'ordre', 'note'),
-            'description': 'Le premier témoignage « en vedette » s’affiche en grand. '
-                           'Aucun témoignage visible = section masquée.',
+            'fields': ('visible', 'ordre', 'note', 'date', 'is_loyal_client'),
+            'description': 'Aucun témoignage publié = section masquée.',
         }),
     )
 

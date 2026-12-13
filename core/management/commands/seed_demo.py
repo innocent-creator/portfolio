@@ -6,6 +6,8 @@
 ⚠ Remplace les compétences, projets, services, étapes, témoignages et budgets.
 Refuse de tourner hors SQLite sauf avec --force.
 """
+import datetime
+
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 
@@ -49,7 +51,7 @@ SITE = {
     'projets_surtitre': 'Projets sélectionnés',
     'projets_titre': 'Des problèmes réels, *des solutions qui tournent.*',
     'methode_titre': 'Comment on travaille ensemble',
-    'avis_surtitre': 'Avis clients',
+    'avis_surtitre': 'Ce qu’ils en disent',
     'avis_titre': 'Ce qu’en disent mes *clients*',
     'contact_titre': 'Un projet en tête ? *Parlons-en.*',
     'contact_texte': 'Réponse sous 24 h. Premier appel gratuit, sans engagement.',
@@ -173,6 +175,7 @@ class Command(BaseCommand):
                 nom_client=nom, poste=poste, entreprise=ent, en_vedette=vedette, texte=texte, ordre=i,
                 company_url='https://example.com/' if i == 1 else '',
                 project=Project.objects.filter(en_vedette=True).first() if i == 1 else None,
+                note=5 if i != 3 else 4, date=datetime.date(2025, 8, i), is_loyal_client=(i == 1),
             )
         BudgetRange.objects.bulk_create(BudgetRange(libelle=b, ordre=i) for i, b in enumerate(BUDGETS, 1))
         if options['verbosity']:

@@ -99,3 +99,13 @@ def asset(path):
         _ASSET_VERSIONS[path] = version
     url = static(path)
     return f'{url}?v={version}' if version else url
+
+
+@register.filter
+def date_fr(value):
+    """date → « 1er août 2025 » (le 1er du mois en ordinal, le reste en cardinal)."""
+    if not value:
+        return ''
+    from django.utils.dateformat import format as date_format
+    jour = '1er' if value.day == 1 else str(value.day)
+    return f'{jour} {date_format(value, "F Y")}'

@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 from django.core.validators import MinValueValidator, MaxValueValidator
 
 
@@ -166,8 +167,8 @@ class Service(models.Model):
         return self.titre
 
 
-TESTIMONIAL_MAX_FEATURED = 280
-TESTIMONIAL_MAX = 220
+
+TESTIMONIAL_MAX = 260
 
 
 class Testimonial(models.Model):
@@ -175,46 +176,44 @@ class Testimonial(models.Model):
     poste = models.CharField(max_length=150)
     photo = models.ImageField(upload_to='testimonials/', blank=True, null=True,
                               help_text='Facultative. Sans photo, les initiales du client sont affichées.')
-    texte = models.TextField(help_text=f'{TESTIMONIAL_MAX_FEATURED} caractères max pour l’avis en vedette, '
-                                       f'{TESTIMONIAL_MAX} pour les autres.')
+    texte = models.TextField('Citation', max_length=TESTIMONIAL_MAX,
+                             help_text=f'{TESTIMONIAL_MAX} caractères max, sans guillemets (ajoutés à l’affichage).')
     note = models.IntegerField(
-        default=5,
+        'Note (1 à 5)', default=5,
         validators=[MinValueValidator(1), MaxValueValidator(5)]
     )
-    visible = models.BooleanField(default=True)
+    visible = models.BooleanField('Publié', default=True)
     date_ajout = models.DateField(auto_now_add=True)
+    date = models.DateField('Date de l’avis', default=timezone.localdate,
+                            help_text='Affichée sous le nom, ex. « 1er août 2025 ».')
+    is_loyal_client = models.BooleanField('Client fidèle', default=False,
+                                          help_text='Affiche le badge « Client fidèle ».')
     entreprise = models.CharField(max_length=150, blank=True)
     company_url = models.URLField('Site de l’entreprise', blank=True,
                                   help_text='Facultatif : le nom de l’entreprise devient un lien.')
     project = models.ForeignKey('Project', verbose_name='Projet lié', on_delete=models.SET_NULL,
                                 null=True, blank=True, related_name='testimonials',
                                 help_text='Facultatif : affiche « Projet : … » sous l’avis.')
+    # Plus utilisé par le carrousel (conservé en base).
     en_vedette = models.BooleanField('En vedette (grand format)', default=False)
-    ordre = models.PositiveIntegerField(default=0)
+    ordre = models.PositiveIntegerField('Ordre', default=0)
 
     class Meta:
-        ordering = ['ordre', '-date_ajout']
+        ordering = ['ordre', '-date']
         verbose_name = 'Témoignage'
         verbose_name_plural = 'Témoignages'
 
     def __str__(self):
         return f'{self.nom_client} — {self.note}★'
 
-    @property
-    def max_length_texte(self):
-        return TESTIMONIAL_MAX_FEATURED if self.en_vedette else TESTIMONIAL_MAX
-
     def clean(self):
         super().clean()
-        if self.texte and len(self.texte) > self.max_length_texte:
-            raise ValidationError({'texte': (
-                f'{len(self.texte)} caractères : {self.max_length_texte} maximum pour '
-                f'{"un avis en vedette" if self.en_vedette else "un avis"}.'
-            )})
+        if self.texte and len(self.texte) > TESTIMONIAL_MAX:
+            raise ValidationError({'texte': f'{len(self.texte)} caractères : {TESTIMONIAL_MAX} maximum.'})
 
     @property
-    def initiales(self):
-        return ''.join(w[0] for w in self.nom_client.split()[:2]).upper()
+    def initiale(self):
+        return self.nom_client.strip()[:1].upper()
 
     @property
     def project_url(self):
