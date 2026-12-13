@@ -1121,3 +1121,22 @@ class DirectUploadTests(TestCase):
         self.assertIn('enctype="multipart/form-data"', html)
         self.assertNotIn('class="du" data-du', html)
         self.assertEqual(self._sign('core.siteconfig.cv_fr', 'cv.pdf', 10).status_code, 503)
+
+
+class LangSwitchTests(TestCase):
+    """Sélecteur FR | EN : visible dans la barre (hors menu burger), une seule fois."""
+
+    def setUp(self):
+        call_command('seed_demo', verbosity=0)
+
+    def test_switch_outside_burger_menu(self):
+        import re
+        html = self.client.get('/en/').content.decode()
+        self.assertEqual(html.count('class="lang-switch"'), 1)
+        header = html.split('<header class="site-header">')[1]
+        self.assertLess(header.index('class="lang-switch"'), header.index('id="site-menu"'))
+        links = re.findall(r'<a [^>]*data-lang-link[^>]*>', header)
+        self.assertEqual(len(links), 2)
+        self.assertIn('href="/fr/" hreflang="fr" lang="fr"', links[0])
+        self.assertIn('aria-current="true"', links[1])
+        self.assertNotIn('Sélecteur', html)  # commentaire de gabarit non affiché
