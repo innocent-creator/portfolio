@@ -34,10 +34,12 @@ def validate_cv_pdf(file):
 
 
 def _human_size(size):
-    """240 Ko, 1,2 Mo."""
+    """Taille lisible dans la langue active : « 240 Ko », « 1,2 Mo » / « 240 KB », « 1.2 MB »."""
+    from django.utils.formats import number_format
+    from django.utils.translation import gettext
     if size < 1024 * 1024:
-        return f'{max(1, round(size / 1024))} Ko'
-    return f'{size / 1024 / 1024:.1f} Mo'.replace('.', ',')
+        return gettext('%(size)s Ko') % {'size': max(1, round(size / 1024))}
+    return gettext('%(size)s Mo') % {'size': number_format(size / 1024 / 1024, 1)}
 
 
 # Longueurs affichées par Google avant coupure (≈ 600 px pour le titre).
@@ -272,7 +274,8 @@ class Project(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            base = slugify(self.titre)[:70] or 'projet'
+            # Toujours depuis le titre français : même adresse quelle que soit la langue active.
+            base = slugify(self.titre_fr or self.titre)[:70] or 'projet'
             slug, n = base, 2
             while Project.objects.filter(slug=slug).exclude(pk=self.pk).exists():
                 slug, n = f'{base}-{n}', n + 1
@@ -333,6 +336,11 @@ class ProjectImage(models.Model):
 
 
 SERVICE_DESCRIPTION_MAX = 110
+
+
+def service_title_q(title):
+    """Titre de service dans l'une ou l'autre langue (lien « En discuter », sujet du formulaire)."""
+    return models.Q(titre_fr=title) | models.Q(titre_en=title)
 
 
 class Service(models.Model):

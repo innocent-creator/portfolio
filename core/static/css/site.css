@@ -330,7 +330,12 @@ a:hover { color: var(--accent-hover); } /* #1d4ed8 : AA sur tout le fond de page
 }
 
 .lang-switch { font-size: 14px; color: var(--text-3); white-space: nowrap; }
-.lang-switch [aria-current] { color: var(--ink); font-weight: 500; }
+.lang-switch a {
+  display: inline-block; padding: 10px 4px; /* cible tactile ≥ 24 px */
+  color: #4a4e57; text-decoration: none;
+}
+.lang-switch a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.lang-switch a[aria-current] { color: #17191c; font-weight: 600; }
 
 .nav-toggle {
   display: none;

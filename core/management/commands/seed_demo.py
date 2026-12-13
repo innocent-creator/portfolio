@@ -152,6 +152,13 @@ class Command(BaseCommand):
     def handle(self, *args, minimal=False, force=False, **options):
         if connection.vendor != 'sqlite' and not force:
             raise CommandError('Base non SQLite : ajoutez --force si vous êtes sûr (les données seront remplacées).')
+        # Textes de démonstration en français : écrits dans les champs _fr, quelle que soit
+        # la langue active (sinon `config.titre = …` remplirait titre_en).
+        from django.utils import translation
+        with translation.override('fr'):
+            self._seed(minimal=minimal, **options)
+
+    def _seed(self, *, minimal, **options):
 
         for model in (Skill, Project, Service, MethodStep, Testimonial, BudgetRange):
             model.objects.all().delete()

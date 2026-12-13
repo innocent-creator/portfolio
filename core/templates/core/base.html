@@ -7,12 +7,14 @@
   {% if seo.description %}<meta name="description" content="{{ seo.description }}">{% endif %}
   <meta name="author" content="{{ config.nom_complet }}">
   {% if seo.noindex %}<meta name="robots" content="noindex">{% else %}<link rel="canonical" href="{{ seo.canonical }}">{% endif %}
-  {% for lang, url in seo.hreflang %}<link rel="alternate" hreflang="{{ lang }}" href="{{ url }}">
-  {% endfor %}
+  {% if not seo.noindex %}{% for lang, url in seo.hreflang %}<link rel="alternate" hreflang="{{ lang }}" href="{{ url }}">
+  {% endfor %}{% endif %}
 
   <meta property="og:type" content="{{ seo.og_type }}">
   <meta property="og:site_name" content="{{ config.nom_complet }}">
-  <meta property="og:locale" content="fr_FR">
+  <meta property="og:locale" content="{{ seo.og_locale }}">
+  {% for locale in seo.og_locale_alternates %}<meta property="og:locale:alternate" content="{{ locale }}">
+  {% endfor %}
   <meta property="og:url" content="{{ seo.canonical }}">
   <meta property="og:title" content="{{ seo.title }}">
   {% if seo.description %}<meta property="og:description" content="{{ seo.description }}">{% endif %}

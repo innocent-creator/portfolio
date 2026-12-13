@@ -17,10 +17,10 @@ SITE_DOMAIN = config('SITE_DOMAIN', default='').strip().lower().removeprefix('ww
 SITE_URL = f'https://{SITE_DOMAIN}' if SITE_DOMAIN else ''
 if SITE_DOMAIN and '*' not in ALLOWED_HOSTS:
     ALLOWED_HOSTS += [SITE_DOMAIN, f'www.{SITE_DOMAIN}', '.vercel.app']
-# Langues publiées (balises hreflang dès qu'il y en a plusieurs), ex. SEO_LANGUAGES=fr,en
-SEO_LANGUAGES = config('SEO_LANGUAGES', default='fr', cast=Csv())
 
 INSTALLED_APPS = [
+    # Avant django.contrib.admin : champs traduits (titre_fr / titre_en) en onglets dans l'admin.
+    'modeltranslation',
     'jazzmin',
     'django.contrib.admin',
     'django.contrib.auth',
@@ -45,6 +45,10 @@ MIDDLEWARE = [
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    # Langue lue dans l'URL (/fr/, /en/) ; « / » redirige selon le cookie puis Accept-Language.
+    'django.middleware.locale.LocaleMiddleware',
+    'core.middleware.RememberLanguageMiddleware',
+    'core.middleware.AdminInFrenchMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -93,7 +97,19 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
-LANGUAGE_CODE = 'fr-fr'
+# ── Langues ──────────────────────────────────────────────────────────
+# Site public sous /fr/ et /en/ (i18n_patterns) ; l'admin, /sitemap.xml et /robots.txt
+# restent sans préfixe. Textes fixes : locale/en/LC_MESSAGES/django.po, compilé en .mo
+# (versionné : gettext n'existe pas au build Vercel). Contenus de l'admin : champs _fr / _en
+# (django-modeltranslation, voir core/translation.py).
+LANGUAGE_CODE = 'fr'
+LANGUAGES = [('fr', 'Français'), ('en', 'English')]
+LOCALE_PATHS = [BASE_DIR / 'locale']
+LANGUAGE_COOKIE_AGE = 365 * 24 * 3600
+LANGUAGE_COOKIE_SAMESITE = 'Lax'
+MODELTRANSLATION_DEFAULT_LANGUAGE = 'fr'
+# Champ anglais vide : la version française s'affiche.
+MODELTRANSLATION_FALLBACK_LANGUAGES = ('fr',)
 TIME_ZONE = 'Africa/Porto-Novo'
 USE_I18N = True
 USE_TZ = True

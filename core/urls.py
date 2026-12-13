@@ -1,15 +1,13 @@
-from django.contrib.sitemaps.views import sitemap
 from django.urls import path
-from django.views.decorators.cache import cache_page
+from django.utils.translation import gettext_lazy as _
 
 from . import views
-from .sitemaps import SITEMAPS
 
+# Sous /fr/ et /en/ (i18n_patterns, voir portfolio/urls.py). Les segments traduits
+# (« projets » → « projects ») viennent de locale/en/LC_MESSAGES/django.po.
 urlpatterns = [
     path('', views.index, name='index'),
-    path('contact/', views.contact, name='contact'),
+    path(_('contact/'), views.contact, name='contact'),
     path('cv/', views.cv, name='cv'),
-    path('projets/<slug:slug>/', views.project_detail, name='project_detail'),
-    path('robots.txt', views.robots_txt, name='robots_txt'),
-    path('sitemap.xml', cache_page(3600)(sitemap), {'sitemaps': SITEMAPS}, name='sitemap'),
+    path(_('projets/<slug:slug>/'), views.project_detail, name='project_detail'),
 ]

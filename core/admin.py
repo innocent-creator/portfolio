@@ -2,15 +2,24 @@ from django.contrib import admin, messages
 from django.template.loader import render_to_string
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
+from modeltranslation.admin import TranslationAdmin as BaseTranslationAdmin, TranslationTabularInline
 from .models import (
     SERVICE_DESCRIPTION_MAX, SiteConfig, Skill, Project, ProjectImage, Service, Testimonial, ContactMessage, MethodStep,
     BudgetRange, CVDownload,
 )
 
 
+class TranslationAdmin(BaseTranslationAdmin):
+    """Champs traduits : onglets FR / EN (admin/js/translation-tabs.js), sans CDN externe."""
+
+    class Media:
+        js = ('admin/js/translation-tabs.js',)
+        css = {'all': ('admin/css/translation-tabs.css',)}
+
+
 # ── SiteConfig ────────────────────────────────────────────────────────
 @admin.register(SiteConfig)
-class SiteConfigAdmin(admin.ModelAdmin):
+class SiteConfigAdmin(TranslationAdmin):
     fieldsets = (
         ('Identité', {
             'fields': ('nom_complet', 'nom_court', 'titre', 'photo', 'photo_preview', 'photo_alt'),
@@ -144,14 +153,14 @@ class SkillAdmin(admin.ModelAdmin):
 
 
 # ── Project ───────────────────────────────────────────────────────────
-class ProjectImageInline(admin.TabularInline):
+class ProjectImageInline(TranslationTabularInline):
     model = ProjectImage
     extra = 1
     fields = ('image', 'alt', 'legende', 'ordre')
 
 
 @admin.register(Project)
-class ProjectAdmin(admin.ModelAdmin):
+class ProjectAdmin(TranslationAdmin):
     inlines         = [ProjectImageInline]
     list_display    = ('image_thumb', 'titre', 'stack_tags', 'page_link', 'en_vedette', 'visible', 'ordre', 'date_creation')
     list_editable   = ('visible', 'en_vedette', 'ordre')
@@ -225,7 +234,7 @@ class ProjectAdmin(admin.ModelAdmin):
 
 # ── Service ───────────────────────────────────────────────────────────
 @admin.register(Service)
-class ServiceAdmin(admin.ModelAdmin):
+class ServiceAdmin(TranslationAdmin):
     list_display  = ('icone_apercu', 'titre', 'icone', 'description_longueur', 'visible', 'ordre')
     list_display_links = ('titre',)
     list_editable = ('icone', 'visible', 'ordre')
@@ -269,7 +278,7 @@ class ServiceAdmin(admin.ModelAdmin):
 
 # ── Testimonial ───────────────────────────────────────────────────────
 @admin.register(Testimonial)
-class TestimonialAdmin(admin.ModelAdmin):
+class TestimonialAdmin(TranslationAdmin):
     list_display  = ('photo_thumb', 'nom_client', 'poste', 'entreprise', 'note', 'date', 'is_loyal_client', 'visible', 'ordre')
     list_editable = ('note', 'is_loyal_client', 'visible', 'ordre')
     list_filter   = ('visible', 'note', 'is_loyal_client')
@@ -313,7 +322,7 @@ class TestimonialAdmin(admin.ModelAdmin):
 
 # ── MethodStep ────────────────────────────────────────────────────────
 @admin.register(MethodStep)
-class MethodStepAdmin(admin.ModelAdmin):
+class MethodStepAdmin(TranslationAdmin):
     list_display  = ('titre', 'texte', 'visible', 'ordre')
     list_editable = ('visible', 'ordre')
     list_per_page = 20
@@ -321,7 +330,7 @@ class MethodStepAdmin(admin.ModelAdmin):
 
 # ── BudgetRange ───────────────────────────────────────────────────────
 @admin.register(BudgetRange)
-class BudgetRangeAdmin(admin.ModelAdmin):
+class BudgetRangeAdmin(TranslationAdmin):
     list_display  = ('libelle', 'visible', 'ordre')
     list_editable = ('visible', 'ordre')
     list_per_page = 20

@@ -1,0 +1,336 @@
+# Traductions anglaises des textes fixes du site (gabarits et Python).
+# Après modification : python manage.py compilemessages, puis commiter le .mo
+# (gettext n'est pas disponible au build Vercel).
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: portfolio\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-13 14:37+0100\n"
+"PO-Revision-Date: 2026-12-13 14:30+0100\n"
+"Last-Translator: \n"
+"Language-Team: English\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: core/forms.py
+msgid "Budget estimé"
+msgstr "Estimated budget"
+
+#: core/forms.py
+msgid "Nom"
+msgstr "Name"
+
+#: core/forms.py
+msgctxt "formulaire de contact"
+msgid "Email"
+msgstr "Email"
+
+#: core/forms.py
+msgid "Votre projet"
+msgstr "Your project"
+
+#: core/forms.py
+msgid "Choisir une fourchette"
+msgstr "Select a range"
+
+#: core/forms.py
+msgid "Décrivez votre projet en quelques mots (10 caractères minimum)."
+msgstr "Tell me about your project in a few words (at least 10 characters)."
+
+#: core/models.py
+#, python-format
+msgid "%(size)s Ko"
+msgstr "%(size)s KB"
+
+#: core/models.py
+#, python-format
+msgid "%(size)s Mo"
+msgstr "%(size)s MB"
+
+#: core/seo.py core/templates/core/project_detail.html
+#: core/templates/core/sections/footer.html
+#: core/templates/core/sections/nav.html core/tests.py
+#: templates/admin/index.html
+msgid "Projets"
+msgstr "Projects"
+
+#: core/templates/core/404.html
+msgid "Cette page n'existe pas."
+msgstr "This page doesn’t exist."
+
+#: core/templates/core/404.html
+msgid "Le lien est peut-être cassé, ou la page a été déplacée."
+msgstr "The link may be broken, or the page may have moved."
+
+#: core/templates/core/404.html
+msgid "Retour à l'accueil"
+msgstr "Back to home"
+
+#: core/templates/core/base.html
+msgid "Aller au contenu"
+msgstr "Skip to content"
+
+#: core/templates/core/partials/cv_link_attrs.html
+#, python-format
+msgid "Télécharger le CV d'%(nom)s"
+msgstr "Download %(nom)s’s résumé"
+
+#: core/templates/core/partials/logo.html
+msgid "accueil"
+msgstr "home"
+
+#: core/templates/core/project_detail.html
+msgid "Fil d’Ariane"
+msgstr "Breadcrumb"
+
+#: core/templates/core/project_detail.html
+msgid "Accueil"
+msgstr "Home"
+
+#: core/templates/core/project_detail.html
+#: core/templates/core/sections/project_links.html
+msgid "Étude de cas"
+msgstr "Case study"
+
+#: core/templates/core/project_detail.html
+#: core/templates/core/sections/marquee.html
+msgid "Technologies"
+msgstr "Tech stack"
+
+#: core/templates/core/project_detail.html
+msgid "Voir la démo"
+msgstr "View live demo"
+
+#: core/templates/core/project_detail.html
+msgid "Code source"
+msgstr "Source code"
+
+#: core/templates/core/project_detail.html
+msgid "Article complet"
+msgstr "Full write-up"
+
+#: core/templates/core/project_detail.html
+msgid "Le problème"
+msgstr "The challenge"
+
+#: core/templates/core/project_detail.html
+msgid "La solution"
+msgstr "The solution"
+
+#: core/templates/core/project_detail.html
+msgid "Le résultat"
+msgstr "The outcome"
+
+#: core/templates/core/project_detail.html
+msgid "Captures"
+msgstr "Screenshots"
+
+#: core/templates/core/project_detail.html
+msgid "Autres projets"
+msgstr "More projects"
+
+#: core/templates/core/project_detail.html
+msgid "Projet précédent"
+msgstr "Previous project"
+
+#: core/templates/core/project_detail.html
+msgid "Projet suivant"
+msgstr "Next project"
+
+#: core/templates/core/sections/about.html
+msgid "Mon CV"
+msgstr "My résumé"
+
+#: core/templates/core/sections/contact.html core/views.py
+msgid "Merci de corriger les champs indiqués."
+msgstr "Please correct the highlighted fields."
+
+#: core/templates/core/sections/contact.html
+msgid "Sujet :"
+msgstr "Subject:"
+
+#: core/templates/core/sections/contact.html
+msgid "Retirer le sujet"
+msgstr "Remove subject"
+
+#: core/templates/core/sections/contact.html
+msgid "Envoi…"
+msgstr "Sending…"
+
+#: core/templates/core/sections/contact.html
+msgid "Envoyer le message"
+msgstr "Send message"
+
+#: core/templates/core/sections/footer.html
+msgid "Navigation du pied de page"
+msgstr "Footer navigation"
+
+#: core/templates/core/sections/footer.html
+msgid "Navigation"
+msgstr "Navigation"
+
+#: core/templates/core/sections/footer.html
+#: core/templates/core/sections/nav.html
+msgid "À propos"
+msgstr "About"
+
+#: core/templates/core/sections/footer.html
+#: core/templates/core/sections/nav.html templates/admin/index.html
+msgid "Services"
+msgstr "Services"
+
+#: core/templates/core/sections/footer.html
+#: core/templates/core/sections/nav.html
+msgid "Méthode"
+msgstr "Process"
+
+#: core/templates/core/sections/footer.html
+#: core/templates/core/sections/nav.html
+msgid "Avis"
+msgstr "Reviews"
+
+#: core/templates/core/sections/footer.html
+msgid "Contact"
+msgstr "Contact"
+
+#: core/templates/core/sections/footer.html
+#: core/templates/core/sections/hero.html
+msgid "Télécharger mon CV"
+msgstr "Download my résumé"
+
+#: core/templates/core/sections/footer.html
+msgid "Retour en haut"
+msgstr "Back to top"
+
+#: core/templates/core/sections/nav.html
+msgid "Menu"
+msgstr "Menu"
+
+#: core/templates/core/sections/nav.html
+msgid "Navigation principale"
+msgstr "Main navigation"
+
+#: core/templates/core/sections/nav.html
+msgid "Langue"
+msgstr "Language"
+
+#: core/templates/core/sections/nav.html
+msgid "CV"
+msgstr "Résumé"
+
+#: core/templates/core/sections/project_card.html
+msgid "Projet vedette"
+msgstr "Featured project"
+
+#: core/templates/core/sections/project_links.html
+msgid "Voir l'étude de cas"
+msgstr "Read the case study"
+
+#: core/templates/core/sections/project_links.html
+msgid "Démo"
+msgstr "Demo"
+
+#: core/templates/core/sections/project_links.html
+msgid "Code"
+msgstr "Code"
+
+#: core/templates/core/sections/testimonials.html
+#, python-format
+msgid "<em>%(count)s</em> avis, <em>%(average)s</em> de moyenne"
+msgstr "<em>%(count)s</em> reviews, <em>%(average)s</em> average rating"
+
+#: core/templates/core/sections/testimonials.html
+msgid "Ce qu’en disent mes"
+msgstr "What my"
+
+#: core/templates/core/sections/testimonials.html
+msgid "clients"
+msgstr "clients say"
+
+#: core/templates/core/sections/testimonials.html
+msgid "carrousel"
+msgstr "carousel"
+
+#: core/templates/core/sections/testimonials.html
+msgid "Avis clients"
+msgstr "Client reviews"
+
+#: core/templates/core/sections/testimonials.html
+#, python-format
+msgid "Avis %(i)s sur %(n)s"
+msgstr "Review %(i)s of %(n)s"
+
+#: core/templates/core/sections/testimonials.html
+#, python-format
+msgid "Note : %(note)s sur 5"
+msgstr "Rating: %(note)s out of 5"
+
+#: core/templates/core/sections/testimonials.html
+#, python-format
+msgctxt "citation d'un avis, guillemets de la langue"
+msgid "«&nbsp;%(texte)s&nbsp;»"
+msgstr "“%(texte)s”"
+
+#: core/templates/core/sections/testimonials.html
+msgid "Client fidèle"
+msgstr "Repeat client"
+
+#: core/templates/core/sections/testimonials.html
+msgid "Avis précédent"
+msgstr "Previous review"
+
+#: core/templates/core/sections/testimonials.html
+msgid "Avis suivant"
+msgstr "Next review"
+
+#: core/templates/core/sections/testimonials.html
+msgid "Mettre en pause le défilement des avis"
+msgstr "Pause the reviews carousel"
+
+#: core/templates/core/sections/testimonials.html
+msgid "Reprendre le défilement des avis"
+msgstr "Resume the reviews carousel"
+
+#: core/urls.py
+msgid "contact/"
+msgstr "contact/"
+
+#: core/urls.py
+msgid "projets/<slug:slug>/"
+msgstr "projects/<slug:slug>/"
+
+#: core/views.py
+msgid "Localisation"
+msgstr "Location"
+
+#: core/views.py
+msgid "Fuseau"
+msgstr "Time zone"
+
+#: core/views.py
+msgid "Langues"
+msgstr "Languages"
+
+#: core/views.py
+msgid "Merci, votre message est bien parti. Je vous réponds très vite."
+msgstr "Thanks, your message is on its way. I’ll get back to you shortly."
+
+#: core/views.py
+msgid "Page introuvable"
+msgstr "Page not found"
+
+#: templates/admin/index.html
+msgid "Compétences"
+msgstr "Skills"
+
+#: templates/admin/index.html
+msgid "Témoignages"
+msgstr "Testimonials"
+
+#: templates/admin/index.html
+msgid "message(s) non lu(s)"
+msgstr "unread message(s)"

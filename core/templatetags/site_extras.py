@@ -110,10 +110,37 @@ def asset(path):
 
 
 @register.filter
-def date_fr(value):
-    """date → « 1er août 2025 » (le 1er du mois en ordinal, le reste en cardinal)."""
+def date_long(value):
+    """Date longue dans la langue active : « 1er août 2025 » / « August 1, 2025 »."""
     if not value:
         return ''
     from django.utils.dateformat import format as date_format
-    jour = '1er' if value.day == 1 else str(value.day)
+    from django.utils.translation import get_language
+    if (get_language() or 'fr').startswith('en'):
+        return date_format(value, 'F j, Y')
+    jour = '1er' if value.day == 1 else str(value.day)  # le 1er du mois en ordinal
     return f'{jour} {date_format(value, "F Y")}'
+
+
+@register.simple_tag(takes_context=True)
+def language_links(context):
+    """Liens du sélecteur de langue : la même page dans chaque langue (même projet, mêmes paramètres).
+
+    L'ancre (#services…) est ajoutée au clic par site.js : le serveur ne la connaît pas.
+    """
+    from django.conf import settings
+    from django.urls import reverse
+    from django.urls.base import translate_url
+    from django.utils import translation
+
+    request = context.get('request')
+    current = translation.get_language()
+    path = request.get_full_path() if request else '/'
+    links = []
+    for code, name in settings.LANGUAGES:
+        url = translate_url(path, code)
+        if url == path and code != current:  # page sans équivalent (404…) : accueil de l'autre langue
+            with translation.override(code):
+                url = reverse('index')
+        links.append({'code': code, 'name': name, 'url': url, 'active': code == current})
+    return links

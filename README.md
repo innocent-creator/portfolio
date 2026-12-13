@@ -103,6 +103,27 @@ Aller sur `/admin/` pour :
 - **Testimonials** : valider et afficher les témoignages
 - **ContactMessage** : lire les messages reçus
 
+## Site bilingue (FR / EN)
+
+- Adresses : `/fr/…` et `/en/…` (`/en/projects/<slug>/` pour les projets). `/` redirige
+  selon le cookie `django_language` (dernier choix), puis la langue du navigateur.
+  L'admin, `/robots.txt` et `/sitemap.xml` restent sans préfixe ; l'admin est toujours en français.
+- **Textes fixes** (gabarits, formulaire, messages) : `locale/en/LC_MESSAGES/django.po`.
+  Après modification :
+  ```bash
+  python manage.py makemessages -l en --add-location=file -i ".venv/*" -i "staticfiles/*" -i "docs/*"
+  # traduire les msgstr vides, puis :
+  python manage.py compilemessages -l en -i .venv
+  ```
+  **Commitez `django.mo`** : gettext n'existe pas au build Vercel (`makemessages` et
+  `compilemessages` demandent les outils GNU gettext en local).
+- **Contenus de l'admin** : chaque texte a un onglet FR et un onglet EN. Anglais vide = la
+  version française s'affiche. Pour pré-remplir les champs anglais vides :
+  ```bash
+  python manage.py fill_english          # affiche les propositions, n'enregistre rien
+  python manage.py fill_english --apply  # enregistre (champs anglais vides uniquement)
+  ```
+
 ## Déploiement production
 
 ```bash
