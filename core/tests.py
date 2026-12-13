@@ -483,24 +483,26 @@ class MediaStorageTests(TestCase):
                 mock.patch('cloudinary.uploader.upload', side_effect=self._fake_upload):
             config = SiteConfig.objects.get_or_create(pk=1)[0]
             config.photo = SimpleUploadedFile('photo.png', self._png(), content_type='image/png')
-            config.cv = SimpleUploadedFile('logo.svg', svg, content_type='image/svg+xml')
+            config.cv_fr = SimpleUploadedFile('cv.pdf', b'%PDF-1.4 cv', content_type='application/pdf')
             config.save()
+            from core.storage import raw_storage
+            svg_name = raw_storage.save('media/icons/logo.svg', SimpleUploadedFile('logo.svg', svg))
 
             config = SiteConfig.objects.get(pk=1)
-            self.assertEqual([u['resource_type'] for u in self.uploads], ['image', 'raw'])
-            self.assertEqual(self.uploads[1]['data'], svg)
+            self.assertEqual([u['resource_type'] for u in self.uploads], ['image', 'raw', 'raw'])
+            self.assertEqual(self.uploads[2]['data'], svg)
             self.assertEqual(config.photo.name, 'media/profile/photo_x1y2')
-            self.assertEqual(config.cv.name, 'media/cv/logo_x1y2.svg')
+            self.assertEqual(config.cv_fr.name, 'media/cv/cv_x1y2.pdf')
             self.assertTrue(config.photo.url.startswith('https://res.cloudinary.com/demo-test/image/upload/'))
-            self.assertIn('/raw/upload/', config.cv.url)
-            self.assertTrue(config.cv.url.endswith('/media/cv/logo_x1y2.svg'))
+            self.assertIn('/raw/upload/', config.cv_fr.url)
+            self.assertTrue(raw_storage.url(svg_name).endswith('/raw/upload/v1/media/icons/logo_x1y2.svg'))
         self.assertEqual(os.listdir(self.media_root), [])  # rien d'écrit sur le disque
 
     def test_old_cv_sent_as_image_keeps_its_url(self):
         with override_settings(STORAGES=PROD_STORAGES):
             SiteConfig.objects.get_or_create(pk=1)
-            SiteConfig.objects.filter(pk=1).update(cv='media/cv/ancien_cv')  # envoyé avant, sans extension
-            self.assertIn('/image/upload/', SiteConfig.objects.get(pk=1).cv.url)
+            SiteConfig.objects.filter(pk=1).update(cv_fr='media/cv/ancien_cv')  # envoyé avant, sans extension
+            self.assertIn('/image/upload/', SiteConfig.objects.get(pk=1).cv_fr.url)
 
     def test_project_capture_dimensions_without_disk(self):
         import os
@@ -538,3 +540,130 @@ class MediaStorageTests(TestCase):
         env = {'CLOUDINARY_URL': '', 'CLOUDINARY_CLOUD_NAME': 'c', 'CLOUDINARY_API_KEY': 'k', 'CLOUDINARY_API_SECRET': 's'}
         with mock.patch.dict(os.environ, env):
             self.assertEqual(_cloudinary_credentials(), {'CLOUD_NAME': 'c', 'API_KEY': 'k', 'API_SECRET': 's'})
+
+
+def _pdf(size=2048):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    return SimpleUploadedFile('mon-cv.pdf', b'%PDF-1.7\n' + b'0' * size, content_type='application/pdf')
+
+
+@override_settings(**TEST_SETTINGS, ALLOWED_HOSTS=['*'])
+class CVTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()  # /sitemap.xml est mis en cache
+        call_command('seed_demo', verbosity=0)
+        self.config = SiteConfig.objects.get(pk=1)
+
+    def _cv_links(self, html):
+        import re
+        return re.findall(r'<a [^>]*href="/cv/"[^>]*>', html)
+
+    def test_no_cv_no_buttons(self):
+        html = self.client.get('/').content.decode()
+        self.assertEqual(self._cv_links(html), [])
+        self.assertEqual(self.client.get('/cv/').status_code, 404)
+        self.assertNotIn('/cv/', self.client.get('/sitemap.xml').content.decode())
+
+    def test_buttons_menu_hero_availability_footer(self):
+        self.config.cv_fr = _pdf(245 * 1024)
+        self.config.save()
+        html = self.client.get('/').content.decode()
+        links = self._cv_links(html)
+        self.assertEqual(len(links), 4)  # menu, hero, carte Disponibilité, footer
+        for link in links:
+            self.assertIn('download="CV-Innocent-ATCHA-FR.pdf"', link)
+            self.assertIn('aria-label="Télécharger le CV d\'Innocent ATCHA (PDF, 245 Ko)"', link)
+        self.assertIn('btn--cv', links[0])
+        self.assertIn('Télécharger mon CV (PDF, 245 Ko)', html)
+        self.assertIn('Mon CV', html.split('id="about"')[1])
+        # Aussi sur les pages projet (menu et footer).
+        project = next(p for p in Project.objects.filter(visible=True) if p.has_page)
+        self.assertEqual(len(self._cv_links(self.client.get(project.get_absolute_url()).content.decode())), 2)
+
+    def test_upload_sets_date_and_size(self):
+        self.assertIsNone(self.config.cv_updated_at)
+        self.config.cv_fr = _pdf(1000)
+        self.config.save()
+        first = self.config.cv_updated_at
+        self.assertIsNotNone(first)
+        self.assertEqual(self.config.cv_fr_taille, 1009)
+        self.config.titre = 'Autre titre'  # simple modification : la date ne bouge pas
+        self.config.save()
+        self.assertEqual(self.config.cv_updated_at, first)
+        self.config.cv_en = _pdf(10)
+        self.config.save()
+        self.assertGreater(self.config.cv_updated_at, first)
+
+    def test_validation_pdf_only_5mb(self):
+        from django.core.exceptions import ValidationError
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .models import validate_cv_pdf
+        validate_cv_pdf(_pdf())
+        for bad in (SimpleUploadedFile('cv.docx', b'PK...'),
+                    SimpleUploadedFile('cv.pdf', b'<html>pas un pdf</html>'),
+                    _pdf(5 * 1024 * 1024 + 1)):
+            with self.assertRaises(ValidationError):
+                validate_cv_pdf(bad)
+
+    def test_admin_upload(self):
+        from django.contrib.auth.models import User
+        User.objects.create_superuser('admin', 'a@example.com', 'x')
+        self.client.login(username='admin', password='x')
+        url = '/admin/core/siteconfig/1/change/'
+        form = self.client.get(url).context['adminform'].form
+        data = {k: v for k, v in form.initial.items() if v is not None and k not in ('photo', 'og_image', 'cv_fr', 'cv_en')}
+        data.update({k: ('on' if v else '') for k, v in data.items() if isinstance(v, bool)})
+        data = {k: v for k, v in data.items() if v != ''}
+        refused = self.client.post(url, {**data, 'cv_fr': SimpleUploadedFile_('cv.txt', b'texte')})
+        self.assertContains(refused, 'Le CV doit être un fichier PDF')
+        response = self.client.post(url, {**data, 'cv_fr': _pdf(300)})
+        self.assertEqual(response.status_code, 302, getattr(response, 'context', None) and response.context['adminform'].form.errors)
+        config = SiteConfig.objects.get(pk=1)
+        self.assertTrue(config.cv_fr.name.startswith('cv/'))
+        self.assertIsNotNone(config.cv_updated_at)
+        self.assertContains(self.client.get(url), 'CV-Innocent-ATCHA-FR.pdf')
+
+    def test_language_choice_and_fallback(self):
+        from django.utils import translation
+        self.config.cv_fr = _pdf()
+        self.config.save()
+        self.assertEqual(self.config.cv_download('en')['lang'], 'fr')  # pas de version anglaise
+        self.config.cv_en = _pdf()
+        self.config.save()
+        self.assertEqual(self.config.cv_download('en')['filename'], 'CV-Innocent-ATCHA-EN.pdf')
+        with translation.override('en'):  # langue active du site
+            self.assertEqual(self.config.cv_download()['lang'], 'en')
+        with translation.override('fr'):
+            self.assertEqual(self.config.cv_download()['lang'], 'fr')
+
+    def test_cv_url_downloads_and_counts(self):
+        from .models import CVDownload
+        self.config.cv_fr = _pdf()
+        self.config.cv_en = _pdf()
+        self.config.save()
+        r = self.client.get('/cv/', HTTP_REFERER='https://exemple.com/projets/x/?utm=perso#top')
+        self.assertEqual(r['Content-Disposition'], 'attachment; filename="CV-Innocent-ATCHA-FR.pdf"')
+        r = self.client.get('/cv/?lang=en')
+        self.assertEqual(r['Content-Disposition'], 'attachment; filename="CV-Innocent-ATCHA-EN.pdf"')
+        self.client.get('/cv/', HTTP_USER_AGENT='Googlebot/2.1')  # robots : non comptés
+        self.assertEqual(list(CVDownload.objects.order_by('date').values_list('langue', 'referent')),
+                         [('fr', 'exemple.com/projets/x/'), ('en', '')])
+        self.assertIn('/cv/</loc>', self.client.get('/sitemap.xml').content.decode())
+
+    def test_cv_url_redirects_to_cloudinary_attachment(self):
+        from unittest import mock
+        self.config.cv_fr = _pdf()
+        self.config.save()
+        url = 'https://res.cloudinary.com/demo/raw/upload/v1/media/cv/mon-cv_ab12.pdf'
+        with mock.patch('django.db.models.fields.files.FieldFile.url', new_callable=mock.PropertyMock, return_value=url):
+            r = self.client.get('/cv/')
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r['Location'], 'https://res.cloudinary.com/demo/raw/upload/'
+                                        'fl_attachment:CV-Innocent-ATCHA-FR/v1/media/cv/mon-cv_ab12.pdf')
+
+
+def SimpleUploadedFile_(name, data):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    return SimpleUploadedFile(name, data)
+

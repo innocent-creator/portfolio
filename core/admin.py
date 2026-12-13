@@ -4,7 +4,7 @@ from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from .models import (
     SERVICE_DESCRIPTION_MAX, SiteConfig, Skill, Project, ProjectImage, Service, Testimonial, ContactMessage, MethodStep,
-    BudgetRange,
+    BudgetRange, CVDownload,
 )
 
 
@@ -13,7 +13,13 @@ from .models import (
 class SiteConfigAdmin(admin.ModelAdmin):
     fieldsets = (
         ('Identité', {
-            'fields': ('nom_complet', 'nom_court', 'titre', 'photo', 'photo_preview', 'photo_alt', 'cv'),
+            'fields': ('nom_complet', 'nom_court', 'titre', 'photo', 'photo_preview', 'photo_alt'),
+        }),
+        ('CV', {
+            'fields': ('cv_fr', 'cv_en', 'cv_infos'),
+            'description': 'PDF uniquement, 5 Mo maximum, envoyé sur Cloudinary. Le site propose le CV de la langue '
+                           'de la page (le français si l’anglais manque) à l’adresse /cv/, sous le nom '
+                           '« CV-Prénom-NOM-FR.pdf ». Sans CV, les boutons « CV » sont masqués.',
         }),
         ('Hero', {
             'fields': (
@@ -78,7 +84,7 @@ class SiteConfigAdmin(admin.ModelAdmin):
                            'et les compétences y sont ajoutés automatiquement.',
         }),
     )
-    readonly_fields = ('photo_preview',)
+    readonly_fields = ('photo_preview', 'cv_infos')
 
     def photo_preview(self, obj):
         if obj.photo:
@@ -89,6 +95,24 @@ class SiteConfigAdmin(admin.ModelAdmin):
             )
         return mark_safe('<span style="color:#979799">Aucune photo</span>')
     photo_preview.short_description = 'Aperçu photo'
+
+    def cv_infos(self, obj):
+        if not (obj.cv_fr or obj.cv_en):
+            return mark_safe('<span style="color:#979799">Aucun CV chargé : boutons « CV » masqués sur le site.</span>')
+        lignes = []
+        for lang, label in (('fr', 'Français'), ('en', 'Anglais')):
+            found = obj.cv_download(lang)
+            if found and found['lang'] == lang:
+                lignes.append(format_html('{} : <a href="/cv/?lang={}" target="_blank">{}</a>{}', label, lang,
+                                          found['filename'], f' ({found["size"]})' if found['size'] else ''))
+        if obj.cv_updated_at:
+            from django.utils import timezone
+            lignes.append(format_html('Mis à jour le {}', timezone.localtime(obj.cv_updated_at).strftime('%d/%m/%Y à %H:%M')))
+        total = CVDownload.objects.count()
+        lignes.append(format_html('<a href="{}">{} téléchargement{}</a>',
+                                  '/admin/core/cvdownload/', total, 's' if total > 1 else ''))
+        return mark_safe('<br>'.join(lignes))
+    cv_infos.short_description = 'Publié'
 
     def has_add_permission(self, request):
         return not SiteConfig.objects.exists()
@@ -360,3 +384,28 @@ class ContactMessageAdmin(admin.ModelAdmin):
 admin.site.site_header = 'Portfolio Admin'
 admin.site.site_title  = 'Portfolio'
 admin.site.index_title = 'Tableau de bord'
+
+
+# ── Téléchargements du CV ─────────────────────────────────────────────
+@admin.register(CVDownload)
+class CVDownloadAdmin(admin.ModelAdmin):
+    """Compteur en lecture seule : ni ajout ni modification."""
+    list_display = ('date', 'langue', 'referent')
+    list_filter = ('langue', 'date')
+    date_hierarchy = 'date'
+    list_per_page = 50
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        from django.db.models import Count
+        extra_context = extra_context or {}
+        totals = dict(CVDownload.objects.values_list('langue').annotate(n=Count('id')))
+        extra_context['title'] = (f'Téléchargements du CV : {sum(totals.values())} '
+                                  f'(FR {totals.get("fr", 0)}, EN {totals.get("en", 0)})')
+        return super().changelist_view(request, extra_context)
+

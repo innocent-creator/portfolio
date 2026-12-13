@@ -1,11 +1,44 @@
+import re
+import unicodedata
+
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 from django.core.validators import MaxLengthValidator, MaxValueValidator, MinValueValidator
 from django.urls import reverse
 from django.utils.text import slugify
+from django.utils.translation import get_language
 
 from .storage import get_raw_storage
+
+CV_MAX_MB = 5
+CV_LANGUAGES = ('fr', 'en')
+
+
+def validate_cv_pdf(file):
+    """PDF uniquement (extension et contenu), CV_MAX_MB Mo maximum."""
+    if not file:
+        return
+    if not file.name.lower().endswith('.pdf'):
+        raise ValidationError('Le CV doit être un fichier PDF (.pdf).')
+    if file.size > CV_MAX_MB * 1024 * 1024:
+        raise ValidationError(f'Le CV ne doit pas dépasser {CV_MAX_MB} Mo (fichier actuel : '
+                              f'{file.size / 1024 / 1024:.1f} Mo).'.replace('.', ','))
+    # Contenu : seulement pour un nouvel envoi (inutile de retélécharger le fichier déjà en ligne).
+    if not getattr(file, '_committed', False):
+        file.seek(0)
+        head = file.read(1024)
+        file.seek(0)
+        if b'%PDF-' not in head:
+            raise ValidationError('Ce fichier n’est pas un PDF valide.')
+
+
+def _human_size(size):
+    """240 Ko, 1,2 Mo."""
+    if size < 1024 * 1024:
+        return f'{max(1, round(size / 1024))} Ko'
+    return f'{size / 1024 / 1024:.1f} Mo'.replace('.', ',')
+
 
 # Longueurs affichées par Google avant coupure (≈ 600 px pour le titre).
 SEO_TITLE_MAX = 60
@@ -25,8 +58,16 @@ class SiteConfig(models.Model):
     github = models.URLField(blank=True, default='https://github.com')
     linkedin = models.URLField(blank=True, default='https://linkedin.com')
     twitter = models.URLField(blank=True)
-    # PDF (ou autre fichier non-image) : stockage Cloudinary « raw ».
-    cv = models.FileField(upload_to='cv/', blank=True, null=True, storage=get_raw_storage)
+    # CV en PDF : stockage Cloudinary « raw » (jamais sur le disque). Voir cv_download().
+    cv_fr = models.FileField('CV (français)', upload_to='cv/', blank=True, null=True, storage=get_raw_storage,
+                             validators=[validate_cv_pdf],
+                             help_text=f'PDF, {CV_MAX_MB} Mo maximum. Sans CV, les boutons « CV » du site sont masqués.')
+    cv_en = models.FileField('CV (anglais)', upload_to='cv/', blank=True, null=True, storage=get_raw_storage,
+                             validators=[validate_cv_pdf],
+                             help_text=f'PDF, {CV_MAX_MB} Mo maximum. Vide = la version française est proposée.')
+    cv_fr_taille = models.PositiveIntegerField('Taille du CV français (octets)', null=True, blank=True, editable=False)
+    cv_en_taille = models.PositiveIntegerField('Taille du CV anglais (octets)', null=True, blank=True, editable=False)
+    cv_updated_at = models.DateTimeField('CV mis à jour le', null=True, blank=True, editable=False)
     annees_experience = models.PositiveIntegerField(default=3)
     projets_realises = models.PositiveIntegerField(default=20)
     clients_satisfaits = models.PositiveIntegerField(default=15)
@@ -130,7 +171,39 @@ class SiteConfig(models.Model):
     def save(self, *args, **kwargs):
         if not self.pk and SiteConfig.objects.exists():
             return
+        # Nouveau CV envoyé (fichier pas encore sur Cloudinary) : date et taille mémorisées,
+        # pour ne jamais interroger Cloudinary à l'affichage.
+        for lang in CV_LANGUAGES:
+            file = getattr(self, f'cv_{lang}')
+            if file and not file._committed:
+                setattr(self, f'cv_{lang}_taille', file.size)
+                self.cv_updated_at = timezone.now()
+            elif not file:
+                setattr(self, f'cv_{lang}_taille', None)
         super().save(*args, **kwargs)
+
+    def cv_download(self, lang=None):
+        """CV proposé dans la langue demandée (langue active par défaut), sinon en français.
+
+        None si aucun CV n'est chargé. Renvoie la langue, le fichier, le nom de téléchargement
+        (« CV-Innocent-ATCHA-FR.pdf ») et la taille lisible (« 240 Ko », ou '' si inconnue).
+        """
+        lang = (lang or get_language() or 'fr')[:2].lower()
+        if lang not in CV_LANGUAGES or not getattr(self, f'cv_{lang}'):
+            lang = 'fr'
+        file = getattr(self, f'cv_{lang}')
+        if not file:
+            return None
+        # « Innocent ATCHA » → « Innocent-ATCHA » (ASCII : le nom passe dans l'URL Cloudinary).
+        ascii_name = unicodedata.normalize('NFKD', self.nom_complet).encode('ascii', 'ignore').decode()
+        nom = '-'.join(re.findall(r'[A-Za-z0-9]+', ascii_name)) or 'CV'
+        size = getattr(self, f'cv_{lang}_taille')
+        return {
+            'lang': lang,
+            'file': file,
+            'filename': f'CV-{nom}-{lang.upper()}.pdf',
+            'size': _human_size(size) if size else '',
+        }
 
 
 class Skill(models.Model):
@@ -404,3 +477,20 @@ class ContactMessage(models.Model):
 
     def __str__(self):
         return f'{self.nom} <{self.email}> — {self.date.strftime("%d/%m/%Y")}'
+
+
+class CVDownload(models.Model):
+    """Un téléchargement du CV, sans donnée personnelle (ni IP, ni navigateur)."""
+    date = models.DateTimeField('Date', auto_now_add=True, db_index=True)
+    langue = models.CharField('Langue', max_length=2, choices=[('fr', 'Français'), ('en', 'Anglais')])
+    referent = models.CharField('Page d’origine', max_length=200, blank=True,
+                                help_text='Site et chemin de la page d’origine du clic, sans paramètres.')
+
+    class Meta:
+        verbose_name = 'Téléchargement du CV'
+        verbose_name_plural = 'Téléchargements du CV'
+        ordering = ['-date']
+
+    def __str__(self):
+        return f'CV {self.langue.upper()} — {timezone.localtime(self.date):%d/%m/%Y %H:%M}'
+

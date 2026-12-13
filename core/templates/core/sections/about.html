@@ -42,7 +42,12 @@
       <span class="status-dot{% if not config.disponible %} status-dot--busy{% endif %}" aria-hidden="true"></span>
       <div>
         <h3 class="bento__card-title">{{ about_availability.titre }}</h3>
-        {% if about_availability.bouton %}<a class="btn btn--light btn--sm bento__cta" href="#contact">{{ about_availability.bouton }}</a>{% endif %}
+        {% if about_availability.bouton or cv %}
+        <div class="btn-row bento__cta">
+          {% if about_availability.bouton %}<a class="btn btn--light btn--sm" href="#contact">{{ about_availability.bouton }}</a>{% endif %}
+          {% if cv %}<a class="btn btn--ghost-light btn--sm" {% include "core/partials/cv_link_attrs.html" %}>{% translate "Mon CV" %} <span aria-hidden="true">↓</span></a>{% endif %}
+        </div>
+        {% endif %}
       </div>
     </div>
     {% endif %}

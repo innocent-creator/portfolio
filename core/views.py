@@ -1,20 +1,22 @@
 import logging
+import re
 from html import escape
+from urllib.parse import urlsplit
 
 import requests as http_requests
 from django.conf import settings
 from django.contrib import messages
-from django.http import Http404, HttpResponse, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.cache import cache_control
+from django.views.decorators.cache import cache_control, never_cache
 from django.views.decorators.http import require_GET
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.http import require_POST
 
 from . import seo
 from .forms import ContactForm
-from .models import MethodStep, Project, Service, SiteConfig, Skill, Testimonial
+from .models import CVDownload, MethodStep, Project, Service, SiteConfig, Skill, Testimonial
 
 logger = logging.getLogger(__name__)
 
@@ -137,6 +139,7 @@ def _page_context(form=None):
 
     return {
         'config': config,
+        'cv': config.cv_download(),  # langue active ; None = boutons « CV » masqués
         'home_url': '',  # préfixe des ancres du menu : '/' hors de la page d'accueil
         'stats': stats,
         **_about_cards(config),
@@ -197,6 +200,36 @@ def project_detail(request, slug):
         'seo': meta,
     })
     return render(request, 'core/project_detail.html', context)
+
+
+_BOTS = re.compile(r'bot|crawl|spider|slurp|preview|monitor|lighthouse', re.I)
+
+
+@require_GET
+@never_cache
+def cv(request):
+    """/cv/ : redirige vers le PDF, en français ou en anglais selon la langue active.
+
+    ?lang=fr|en force une langue ; sans version anglaise, la française est proposée.
+    Chaque téléchargement est compté (date, langue, page d'origine), sans donnée personnelle.
+    """
+    config = get_site_config()
+    lang = request.GET.get('lang', '')
+    found = config.cv_download(lang if lang in ('fr', 'en') else None)
+    if not found:
+        raise Http404
+    if request.method == 'GET' and not _BOTS.search(request.headers.get('User-Agent', '')):
+        referer = urlsplit(request.headers.get('Referer', ''))
+        CVDownload.objects.create(langue=found['lang'],
+                                  referent=f'{referer.netloc}{referer.path}'[:200] if referer.netloc else '')
+    url = found['file'].url
+    if '://res.cloudinary.com/' in url and '/upload/' in url:
+        # Cloudinary envoie le fichier en pièce jointe, sous ce nom (l'extension .pdf est ajoutée).
+        attachment = found['filename'].removesuffix('.pdf')
+        return redirect(url.replace('/upload/', f'/upload/fl_attachment:{attachment}/', 1))
+    # Développement hors ligne (fichier dans MEDIA_ROOT) : lecture seule, aucune écriture.
+    return FileResponse(found['file'].open('rb'), as_attachment=True, filename=found['filename'],
+                        content_type='application/pdf')
 
 
 @require_GET

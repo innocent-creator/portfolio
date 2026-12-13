@@ -118,8 +118,11 @@ body {
   font-size: 17px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-  overflow-x: clip;
 }
+
+/* Filet de sécurité contre le défilement horizontal (les vraies causes sont corrigées
+   à la source). « clip » et non « hidden » : le menu sticky continue de fonctionner. */
+html, body { overflow-x: clip; }
 
 /* Arrivée par ancre : la section s'arrête sous la pilule du menu. */
 section[id], [id='main'] { scroll-margin-top: 120px; }
@@ -243,6 +246,9 @@ a:hover { color: var(--accent-hover); } /* #1d4ed8 : AA sur tout le fond de page
 .btn--block { width: 100%; }
 .btn[disabled] { opacity: .6; cursor: progress; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn .icon { width: 18px; height: 18px; flex: none; }
+/* Bouton CV du menu : compact, à gauche de l'appel à l'action. */
+.btn--cv { padding-inline: 16px 18px; gap: 6px; }
 
 /* Chips */
 .chips { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -314,6 +320,14 @@ a:hover { color: var(--accent-hover); } /* #1d4ed8 : AA sur tout le fond de page
 .site-nav a { color: var(--text-3); text-decoration: none; padding-block: 6px; }
 .site-nav a:hover { color: var(--ink); }
 .site-menu__actions { display: flex; align-items: center; gap: 16px; }
+/* Menu complet sur une ligne : pas de libellé coupé, espacements resserrés juste au-dessus du burger. */
+@media (min-width: 961px) {
+  .site-nav a, .site-menu__actions .btn { white-space: nowrap; }
+}
+@media (min-width: 961px) and (max-width: 1099px) {
+  .site-menu, .site-nav { gap: 20px; }
+  .site-menu__actions { gap: 12px; }
+}
 
 .lang-switch { font-size: 14px; color: var(--text-3); white-space: nowrap; }
 .lang-switch [aria-current] { color: var(--ink); font-weight: 500; }
@@ -352,7 +366,10 @@ a:hover { color: var(--accent-hover); } /* #1d4ed8 : AA sur tout le fond de page
   .js .site-menu:not(.is-open) { display: none; }
   .js .site-nav { flex-direction: column; gap: 0; font-size: 20px; }
   .js .site-nav a { display: block; padding: 12px 0; border-bottom: 1px solid var(--border); color: var(--ink); }
-  .js .site-menu__actions { justify-content: space-between; }
+  /* Langue sur sa ligne, puis « CV » et l'appel à l'action côte à côte (360 px compris). */
+  .js .site-menu__actions { flex-wrap: wrap; gap: 16px 12px; }
+  .js .site-menu__actions .lang-switch { flex-basis: 100%; }
+  .js .site-menu__actions .btn { flex: 1 1 auto; }
 
   /* Sans JS : le menu reste visible, sur plusieurs lignes. */
   html:not(.js) .site-header__inner { flex-wrap: wrap; padding-block: 16px; border-radius: var(--radius-lg); }
@@ -368,6 +385,9 @@ a:hover { color: var(--accent-hover); } /* #1d4ed8 : AA sur tout le fond de page
 .hero__text { flex: 999 1 520px; min-width: 0; }
 .hero__lead { margin-top: 28px; }
 .hero__ctas { margin-top: 36px; }
+.hero__cv { margin-top: 16px; font-size: 15px; }
+.link-cv { color: var(--accent); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.link-cv:hover { text-decoration-thickness: 2px; }
 
 .stats { display: flex; flex-wrap: wrap; gap: 24px 40px; margin-top: 48px; }
 .stat { display: flex; flex-direction: column; gap: 4px; }
@@ -483,6 +503,9 @@ a:hover { color: var(--accent-hover); } /* #1d4ed8 : AA sur tout le fond de page
 
 .btn--light { background: var(--white); border-color: var(--white); color: var(--navy); }
 .btn--light:hover { background: var(--accent-tint); border-color: var(--accent-tint); color: var(--navy); }
+/* Bouton secondaire sur fond bleu nuit (contour blanc). */
+.btn--ghost-light { background: transparent; border-color: rgba(255, 255, 255, .7); color: var(--white); }
+.btn--ghost-light:hover { background: rgba(255, 255, 255, .12); border-color: var(--white); color: var(--white); }
 
 /* ---------- 8c. À propos : grille bento ---------- */
 .section--about { padding-bottom: 0; } /* l'espace vient du haut de Services */
@@ -712,7 +735,12 @@ a:hover { color: var(--accent-hover); } /* #1d4ed8 : AA sur tout le fond de page
 .reviews__carousel:focus-visible { outline-offset: 8px; border-radius: var(--radius-lg); }
 
 /* Place pour l'ombre des cartes, que le cadre coupe sinon. */
-.reviews__viewport { padding-block: 16px 72px; margin-block: -16px -72px; } /* ombre : 20px + flou 50px */
+.reviews__viewport {
+  padding-block: 16px 72px; margin-block: -16px -72px; /* ombre : 20px + flou 50px */
+  /* Cadre toujours fermé, même avant la mise en place du carrousel (différée jusqu'à
+     l'approche de la section) : sinon les cartes élargissent la page sur mobile. */
+  overflow: hidden; max-width: 100%; min-width: 0;
+}
 .reviews__track { display: flex; gap: var(--gap); }
 .review { flex: 0 0 var(--card-w); }
 
@@ -947,6 +975,7 @@ html:not(.js) .review { user-select: auto; }
 }
 .site-footer__list { display: flex; flex-direction: column; gap: 10px; }
 .site-footer__email { overflow-wrap: anywhere; }
+.site-footer__meta { color: var(--dark-muted); font-size: .9em; }
 .site-footer__bottom {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px;
   margin-top: clamp(40px, 6vw, 64px); padding-top: 24px;
@@ -1028,7 +1057,7 @@ html:not(.js) .review { user-select: auto; }
 /* Boucle infinie : 2 groupes identiques, la piste glisse de -50 % (= un groupe).
    La marge à droite de chaque élément (et non `gap`) garantit un raccord exact. */
 .loop {
-  overflow: hidden;
+  overflow: hidden; max-width: 100%; min-width: 0;
   -webkit-mask-image: var(--loop-fade);
   mask-image: var(--loop-fade);
 }

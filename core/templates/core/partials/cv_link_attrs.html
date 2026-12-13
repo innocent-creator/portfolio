@@ -1,0 +1,1 @@
+{% load i18n %}href="{% url 'cv' %}" download="{{ cv.filename }}" aria-label="{% blocktranslate with nom=config.nom_complet %}Télécharger le CV d'{{ nom }}{% endblocktranslate %} (PDF{% if cv.size %}, {{ cv.size }}{% endif %})"

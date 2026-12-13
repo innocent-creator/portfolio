@@ -1,9 +1,9 @@
-"""/sitemap.xml : la page d'accueil et chaque projet qui a sa propre page."""
+"""/sitemap.xml : la page d'accueil, le CV (s'il est chargé) et chaque projet qui a sa propre page."""
 from django.conf import settings
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 
-from .models import Project
+from .models import Project, SiteConfig
 
 
 class _CanonicalSitemap(Sitemap):
@@ -43,4 +43,19 @@ class ProjectSitemap(_CanonicalSitemap):
         return project.date_maj
 
 
-SITEMAPS = {'home': HomeSitemap, 'projects': ProjectSitemap}
+class CVSitemap(_CanonicalSitemap):
+    changefreq = 'monthly'
+    priority = 0.6
+
+    def items(self):
+        config = SiteConfig.objects.first()
+        return [config] if config and config.cv_fr else []
+
+    def location(self, config):
+        return reverse('cv')
+
+    def lastmod(self, config):
+        return config.cv_updated_at
+
+
+SITEMAPS = {'home': HomeSitemap, 'cv': CVSitemap, 'projects': ProjectSitemap}
