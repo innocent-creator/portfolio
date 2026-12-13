@@ -69,12 +69,14 @@ SITE = {
     'linkedin': 'https://www.linkedin.com/',
     'twitter': '',
     'upwork': 'https://www.upwork.com/',
-    'malt': '',
     'fiverr': '',
     'whatsapp': '',
     'footer_accroche': 'Des applications web solides pour startups et PME, conçues depuis le Bénin.',
     'footer_texte': 'Innocent ATCHA — Développeur fullstack, Bénin',
-    'meta_titre': 'Innocent ATCHA — Développeur fullstack Django, FastAPI & React',
+    'meta_titre': 'Innocent ATCHA — Développeur Django, FastAPI & React | Bénin',
+    'seo_ville': 'Cotonou',
+    'seo_pays': 'BJ',
+    'malt': 'https://www.malt.fr/',
     'meta_description': (
         'Développeur fullstack basé au Bénin : applications web, API et dashboards '
         'pour startups et PME du monde entier.'
@@ -96,6 +98,16 @@ SERVICES = [  # titre, description, icône
     ('Conseil & architecture', "Les bons choix techniques avant d'écrire la première ligne.", 'compass'),
     ('Maintenance & optimisation', 'Un produit qui reste rapide, à jour et fiable dans le temps.', 'shield'),
 ]
+
+# Étude de cas du 1er projet : il a sa propre page (/projets/plateforme-e-commerce-b2b/).
+CASE_STUDY = {
+    'probleme': "Les commandes des revendeurs arrivaient par WhatsApp et tableur : erreurs de stock, "
+                "relances manuelles et 3 jours en moyenne pour confirmer une commande.",
+    'solution': "Un catalogue B2B avec prix par client, panier en gros, paiement Stripe et synchronisation "
+                "du stock en temps réel. Back-end Django + DRF, interface React.",
+    'resultat': "Commandes confirmées en quelques minutes, zéro rupture non signalée depuis le lancement "
+                "et 40 % de temps administratif en moins.",
+}
 
 PROJECTS = [  # titre, description, stack, vedette, extrait_code, étude de cas, démo, github
     ('Plateforme e-commerce B2B',
@@ -179,6 +191,7 @@ class Command(BaseCommand):
             Project.objects.create(
                 titre=titre, description=desc, stack=stack, en_vedette=vedette, extrait_code=code,
                 lien_etude_de_cas=cas, lien_demo=demo, lien_github=gh, ordre=i,
+                **(CASE_STUDY if i == 1 else {}),
             )
         MethodStep.objects.bulk_create(MethodStep(titre=t, texte=x, ordre=i) for i, (t, x) in enumerate(STEPS, 1))
         for i, (nom, poste, ent, vedette, texte) in enumerate(TESTIMONIALS, 1):

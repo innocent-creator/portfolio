@@ -10,12 +10,12 @@
       <nav class="site-footer__col" aria-label="{% translate 'Navigation du pied de page' %}">
         <h2 class="site-footer__heading">{% translate "Navigation" %}</h2>
         <ul class="site-footer__list" role="list">
-          {% if config.bio or config.apropos_titre %}<li><a href="#about">{% translate "À propos" %}</a></li>{% endif %}
-          {% if services %}<li><a href="#services">{% translate "Services" %}</a></li>{% endif %}
-          {% if has_projects %}<li><a href="#work">{% translate "Projets" %}</a></li>{% endif %}
-          {% if steps %}<li><a href="#process">{% translate "Méthode" %}</a></li>{% endif %}
-          {% if testimonials %}<li><a href="#avis">{% translate "Avis" %}</a></li>{% endif %}
-          <li><a href="#contact">{% translate "Contact" %}</a></li>
+          {% if config.bio or config.apropos_titre %}<li><a href="{{ home_url }}#about">{% translate "À propos" %}</a></li>{% endif %}
+          {% if services %}<li><a href="{{ home_url }}#services">{% translate "Services" %}</a></li>{% endif %}
+          {% if has_projects %}<li><a href="{{ home_url }}#work">{% translate "Projets" %}</a></li>{% endif %}
+          {% if steps %}<li><a href="{{ home_url }}#process">{% translate "Méthode" %}</a></li>{% endif %}
+          {% if testimonials %}<li><a href="{{ home_url }}#avis">{% translate "Avis" %}</a></li>{% endif %}
+          <li><a href="{{ home_url }}#contact">{% translate "Contact" %}</a></li>
         </ul>
       </nav>
 

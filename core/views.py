@@ -4,11 +4,15 @@ from html import escape
 import requests as http_requests
 from django.conf import settings
 from django.contrib import messages
-from django.http import JsonResponse
-from django.shortcuts import redirect, render
+from django.http import Http404, HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.cache import cache_control
+from django.views.decorators.http import require_GET
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.http import require_POST
 
+from . import seo
 from .forms import ContactForm
 from .models import MethodStep, Project, Service, SiteConfig, Skill, Testimonial
 
@@ -133,6 +137,7 @@ def _page_context(form=None):
 
     return {
         'config': config,
+        'home_url': '',  # préfixe des ancres du menu : '/' hors de la page d'accueil
         'stats': stats,
         **_about_cards(config),
         'marquee_skills': [s for s in skills if s.en_bandeau],
@@ -151,13 +156,60 @@ def _page_context(form=None):
     }
 
 
+def _home_seo(request, context):
+    config = context['config']
+    meta = seo.page_meta(request, config, path='/')
+    meta['json_ld'] = seo.json_ld(seo.home_graph(request, config, context['stack_skills'] or context['marquee_skills'],
+                                                 context['services']))
+    return meta
+
+
 def index(request):
     # « En discuter » sur une carte Service : ?service=<titre> pré-remplit le sujet.
     service = request.GET.get('service', '').strip()
     form = None
     if service and Service.objects.filter(visible=True, titre=service).exists():
         form = ContactForm(initial={'sujet': service})
-    return render(request, 'core/index.html', _page_context(form))
+    context = _page_context(form)
+    context['seo'] = _home_seo(request, context)
+    return render(request, 'core/index.html', context)
+
+
+def project_detail(request, slug):
+    project = get_object_or_404(Project, slug=slug, visible=True)
+    if not project.has_page:
+        raise Http404
+    context = _page_context()
+    config = context['config']
+    images = list(project.captures.all())
+    projects = [p for p in context['projects'] if p.has_page]
+    i = next((n for n, p in enumerate(projects) if p.pk == project.pk), 0)
+    meta = seo.page_meta(request, config, title=f'{project.titre} — {config.nom_complet}',
+                         description=project.seo_description, image=project.image or (images[0].image if images else None),
+                         og_type='article', path=project.get_absolute_url())
+    meta['json_ld'] = seo.json_ld(seo.project_graph(request, config, project, images))
+    context.update({
+        'project': project,
+        'captures': images,
+        'previous_project': projects[i - 1] if i > 0 else None,
+        'next_project': projects[i + 1] if i + 1 < len(projects) else None,
+        'home_url': '/',
+        'seo': meta,
+    })
+    return render(request, 'core/project_detail.html', context)
+
+
+@require_GET
+@cache_control(max_age=86400, public=True)
+def robots_txt(request):
+    lines = [
+        'User-agent: *',
+        'Allow: /',
+        'Disallow: /admin/',
+        '',
+        f'Sitemap: {seo.absolute(request, reverse("sitemap"))}',
+    ]
+    return HttpResponse('\n'.join(lines) + '\n', content_type='text/plain; charset=utf-8')
 
 
 def _wants_json(request):
@@ -195,4 +247,7 @@ def contact(request):
 
 
 def custom_404(request, exception):
-    return render(request, 'core/404.html', {'config': get_site_config()}, status=404)
+    config = get_site_config()
+    meta = seo.page_meta(request, config, title=f'{_("Page introuvable")} — {config.nom_complet}')
+    meta['noindex'] = True
+    return render(request, 'core/404.html', {'config': config, 'seo': meta}, status=404)

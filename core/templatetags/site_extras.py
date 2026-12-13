@@ -34,10 +34,14 @@ def code_lines(value):
     return lines
 
 
-def _cld(url, transform):
+def cld_transform(url, transform):
+    """Ajoute une transformation Cloudinary à une URL ; autre URL : inchangée."""
     if not url or _CLD_MARKER not in url:
         return url
     return url.replace(_CLD_MARKER, f'{_CLD_MARKER}{transform}/', 1)
+
+
+_cld = cld_transform
 
 
 def _url(image):
@@ -65,10 +69,14 @@ def img_srcset(image, widths):
 
 @register.simple_tag(takes_context=True)
 def absolute_url(context, url):
+    """URL absolue sur le domaine principal (SITE_URL) s'il est défini, sinon sur l'hôte demandé."""
+    from django.conf import settings
     request = context.get('request')
-    if not url or not request:
+    if not url or url.startswith(('http://', 'https://')):
         return url or ''
-    return request.build_absolute_uri(url)
+    if settings.SITE_URL:
+        return settings.SITE_URL + url
+    return request.build_absolute_uri(url) if request else url
 
 
 _ASSET_VERSIONS = {}

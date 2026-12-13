@@ -1,7 +1,13 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
-from django.core.validators import MinValueValidator, MaxValueValidator
+from django.core.validators import MaxLengthValidator, MaxValueValidator, MinValueValidator
+from django.urls import reverse
+from django.utils.text import slugify
+
+# Longueurs affichées par Google avant coupure (≈ 600 px pour le titre).
+SEO_TITLE_MAX = 60
+SEO_DESCRIPTION_MAX = 155
 
 
 class SiteConfig(models.Model):
@@ -94,10 +100,22 @@ class SiteConfig(models.Model):
     fiverr = models.URLField(blank=True)
 
     # ── SEO ──
-    meta_titre = models.CharField('Titre de la page (SEO)', max_length=70, blank=True)
-    meta_description = models.CharField('Meta description (SEO)', max_length=170, blank=True)
+    # La base garde l'ancienne longueur (aucune donnée tronquée) ; la limite est validée par l'admin.
+    meta_titre = models.CharField('Titre de la page (SEO)', max_length=70, blank=True,
+                                  validators=[MaxLengthValidator(SEO_TITLE_MAX)],
+                                  help_text=f'Titre affiché par Google et dans l’onglet : {SEO_TITLE_MAX} caractères max. '
+                                            'Vide = « Nom complet — Titre ».')
+    meta_description = models.CharField('Meta description (SEO)', max_length=170, blank=True,
+                                        validators=[MaxLengthValidator(SEO_DESCRIPTION_MAX)],
+                                        help_text=f'Texte sous le titre dans Google : {SEO_DESCRIPTION_MAX} caractères max. '
+                                                  'Vide = phrase d’accroche.')
     og_image = models.ImageField('Image de partage (Open Graph)', upload_to='seo/', blank=True, null=True,
-                                 help_text='1200×630 conseillé. Vide = image par défaut (logo + nom).')
+                                 help_text='Recadrée automatiquement en 1200×630 (Cloudinary). '
+                                           'Vide = image par défaut (logo + nom).')
+    seo_ville = models.CharField('Ville (données structurées)', max_length=80, blank=True,
+                                 help_text='Pour Google : ex. « Cotonou ». Vide = pays seul.')
+    seo_pays = models.CharField('Pays (code ISO)', max_length=2, default='BJ',
+                                help_text='Code à 2 lettres : BJ = Bénin.')
 
     class Meta:
         verbose_name = 'Configuration du site'
@@ -142,7 +160,10 @@ class Skill(models.Model):
 
 class Project(models.Model):
     titre = models.CharField(max_length=200)
-    description = models.TextField()
+    slug = models.SlugField('Adresse de la page', max_length=80, unique=True, blank=True,
+                            help_text='Partie finale de l’URL : /projets/<adresse>/. Vide = créée à partir du titre. '
+                                      'Évitez de la changer une fois la page publiée (Google l’a indexée).')
+    description = models.TextField(help_text='Résumé en 1 ou 2 phrases : carte du projet et description Google.')
     image = models.ImageField(upload_to='projects/', blank=True, null=True)
     stack = models.CharField(max_length=300, help_text='Ex: Django, React, PostgreSQL')
     lien_github = models.URLField(blank=True)
@@ -155,6 +176,15 @@ class Project(models.Model):
     image_alt = models.CharField('Texte alternatif de l’image', max_length=150, blank=True)
     extrait_code = models.TextField('Extrait de code (si pas d’image)', blank=True,
                                     help_text='Projet vedette sans image : rempli = illustration « code », vide = illustration « interface ».')
+    # Étude de cas : dès qu'une de ces 3 parties est remplie, le projet a sa propre page.
+    probleme = models.TextField('Le problème', blank=True,
+                                help_text='Contexte du client et ce qui bloquait. Une ligne vide = nouveau paragraphe.')
+    solution = models.TextField('La solution', blank=True, help_text='Ce que vous avez construit et pourquoi.')
+    resultat = models.TextField('Le résultat', blank=True,
+                                help_text='Les effets mesurables : temps gagné, ventes, utilisateurs…')
+    meta_description = models.CharField('Description Google de la page', max_length=SEO_DESCRIPTION_MAX, blank=True,
+                                        help_text=f'{SEO_DESCRIPTION_MAX} caractères max. Vide = résumé ci-dessus.')
+    date_maj = models.DateTimeField('Dernière modification', auto_now=True)
 
     class Meta:
         ordering = ['ordre', '-date_creation']
@@ -164,8 +194,63 @@ class Project(models.Model):
     def __str__(self):
         return self.titre
 
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base = slugify(self.titre)[:70] or 'projet'
+            slug, n = base, 2
+            while Project.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                slug, n = f'{base}-{n}', n + 1
+            self.slug = slug
+        super().save(*args, **kwargs)
+
+    @property
+    def has_page(self):
+        return bool(self.visible and self.slug and (self.probleme or self.solution or self.resultat))
+
+    def get_absolute_url(self):
+        return reverse('project_detail', args=[self.slug])
+
+    @property
+    def seo_description(self):
+        text = self.meta_description or ' '.join(self.description.split())
+        return text if len(text) <= SEO_DESCRIPTION_MAX else text[:SEO_DESCRIPTION_MAX - 1].rsplit(' ', 1)[0] + '…'
+
     def get_stack_list(self):
         return [s.strip() for s in self.stack.split(',') if s.strip()]
+
+
+class ProjectImage(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='captures')
+    image = models.ImageField(upload_to='projects/captures/')
+    alt = models.CharField('Texte alternatif', max_length=150,
+                           help_text='Ce que montre la capture, ex. « Tableau de bord des ventes, vue mensuelle ».')
+    legende = models.CharField('Légende', max_length=200, blank=True, help_text='Facultative, affichée sous l’image.')
+    largeur = models.PositiveIntegerField(editable=False, null=True)
+    hauteur = models.PositiveIntegerField(editable=False, null=True)
+    ordre = models.PositiveIntegerField('Ordre', default=0)
+
+    class Meta:
+        ordering = ['ordre', 'pk']
+        verbose_name = 'Capture'
+        verbose_name_plural = 'Captures (page du projet)'
+
+    def __str__(self):
+        return self.alt
+
+    def save(self, *args, **kwargs):
+        # Dimensions mémorisées pour width/height : pas de décalage de mise en page.
+        try:
+            self.largeur, self.hauteur = self.image.width, self.image.height
+        except (ValueError, OSError, TypeError):
+            pass
+        super().save(*args, **kwargs)
+
+    @property
+    def ratio_height(self):
+        """Hauteur pour une largeur affichée de 1100 px (attributs width/height)."""
+        if self.largeur and self.hauteur:
+            return round(1100 * self.hauteur / self.largeur)
+        return 619
 
 
 SERVICE_DESCRIPTION_MAX = 110
@@ -257,6 +342,8 @@ class Testimonial(models.Model):
         p = self.project
         if not p or not p.visible:
             return ''
+        if p.has_page:
+            return p.get_absolute_url()
         return p.lien_etude_de_cas or p.lien_demo or '#work'
 
     def get_stars(self):

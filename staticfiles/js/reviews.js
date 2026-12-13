@@ -195,5 +195,14 @@
   }, { passive: true });
   reduceMotion.addEventListener('change', restartTimer);
 
-  setup();
+  // Section loin sous la ligne de flottaison : mise en place (mesures, clones) seulement
+  // à l'approche, pour ne pas forcer une mise en page pendant le chargement.
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { io.disconnect(); setup(); }
+    }, { rootMargin: '400px 0px' });
+    io.observe(root);
+  } else {
+    setup();
+  }
 })();

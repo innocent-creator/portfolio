@@ -8,6 +8,18 @@ SECRET_KEY = config('SECRET_KEY', default='django-insecure-change-me-in-producti
 DEBUG = config('DEBUG', default=False, cast=bool)
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='*', cast=Csv())
 
+# ── Domaine principal (SEO) ──────────────────────────────────────────
+# Ex. SITE_DOMAIN=innocentatcha.com (sans https://, sans www). Une fois défini :
+# URL canoniques, sitemap et données structurées pointent vers https://<domaine>,
+# et www.<domaine> + l'URL *.vercel.app de production redirigent en 301 vers lui.
+# Vide (domaine pas encore acheté) : le site répond sur l'hôte demandé, sans redirection.
+SITE_DOMAIN = config('SITE_DOMAIN', default='').strip().lower().removeprefix('www.')
+SITE_URL = f'https://{SITE_DOMAIN}' if SITE_DOMAIN else ''
+if SITE_DOMAIN and '*' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS += [SITE_DOMAIN, f'www.{SITE_DOMAIN}', '.vercel.app']
+# Langues publiées (balises hreflang dès qu'il y en a plusieurs), ex. SEO_LANGUAGES=fr,en
+SEO_LANGUAGES = config('SEO_LANGUAGES', default='fr', cast=Csv())
+
 INSTALLED_APPS = [
     'jazzmin',
     'django.contrib.admin',
@@ -18,6 +30,7 @@ INSTALLED_APPS = [
     # Après staticfiles : sinon le collectstatic de cloudinary_storage remplace celui de
     # Django et ne copie aucun fichier (les statiques restent servis par WhiteNoise).
     'django.contrib.staticfiles',
+    'django.contrib.sitemaps',
     'cloudinary_storage',
     'rest_framework',
     'corsheaders',
@@ -26,6 +39,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # Avant SecurityMiddleware : une seule redirection 301 vers https://<domaine>.
+    'core.middleware.CanonicalDomainMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'corsheaders.middleware.CorsMiddleware',
@@ -131,6 +146,8 @@ CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='http://localhost:
 CORS_ALLOW_ALL_ORIGINS = DEBUG
 
 CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default='http://localhost:8000', cast=Csv())
+if SITE_DOMAIN:
+    CSRF_TRUSTED_ORIGINS += [SITE_URL, f'https://www.{SITE_DOMAIN}']
 
 REST_FRAMEWORK = {
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
@@ -240,5 +257,7 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 
     

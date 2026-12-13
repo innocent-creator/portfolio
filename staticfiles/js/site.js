@@ -73,7 +73,7 @@
       }
       marquee.style.setProperty('--loop-duration', `${BASE * copies}s`);
     };
-    fill();
+    requestAnimationFrame(fill); // après la première mise en page, sans la forcer
     window.addEventListener('load', fill);
     window.addEventListener('resize', fill, { passive: true });
   }
@@ -87,7 +87,7 @@
       const distance = track.scrollWidth / 2; // un groupe = la moitié de la piste
       if (distance) loop.style.setProperty('--loop-duration', `${(distance / SPEED).toFixed(1)}s`);
     };
-    setDuration();
+    // Section sous la ligne de flottaison : la durée est calculée au chargement complet.
     window.addEventListener('load', setDuration);
     window.addEventListener('resize', setDuration, { passive: true });
 

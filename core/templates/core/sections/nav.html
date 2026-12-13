@@ -11,17 +11,17 @@
     <div class="site-menu" id="site-menu">
       <nav aria-label="{% translate 'Navigation principale' %}">
         <ul class="site-nav" role="list">
-          {% if config.bio or config.apropos_titre %}<li><a href="#about">{% translate "À propos" %}</a></li>{% endif %}
-          {% if services %}<li><a href="#services">{% translate "Services" %}</a></li>{% endif %}
-          {% if has_projects %}<li><a href="#work">{% translate "Projets" %}</a></li>{% endif %}
-          {% if steps %}<li><a href="#process">{% translate "Méthode" %}</a></li>{% endif %}
-          {% if testimonials %}<li><a href="#avis">{% translate "Avis" %}</a></li>{% endif %}
+          {% if config.bio or config.apropos_titre %}<li><a href="{{ home_url }}#about">{% translate "À propos" %}</a></li>{% endif %}
+          {% if services %}<li><a href="{{ home_url }}#services">{% translate "Services" %}</a></li>{% endif %}
+          {% if has_projects %}<li><a href="{{ home_url }}#work">{% translate "Projets" %}</a></li>{% endif %}
+          {% if steps %}<li><a href="{{ home_url }}#process">{% translate "Méthode" %}</a></li>{% endif %}
+          {% if testimonials %}<li><a href="{{ home_url }}#avis">{% translate "Avis" %}</a></li>{% endif %}
         </ul>
       </nav>
       <div class="site-menu__actions">
         {# Sélecteur de langue : visuel pour l'instant, deviendra un vrai lien avec l'i18n. #}
         <span class="lang-switch"><span aria-current="true">FR</span> / <span class="lang-switch__off" title="{% translate 'Bientôt disponible' %}">EN</span></span>
-        {% if config.cta_nav %}<a href="#contact" class="btn btn--solid btn--sm">{{ config.cta_nav }}</a>{% endif %}
+        {% if config.cta_nav %}<a href="{{ home_url }}#contact" class="btn btn--solid btn--sm">{{ config.cta_nav }}</a>{% endif %}
       </div>
     </div>
   </div>

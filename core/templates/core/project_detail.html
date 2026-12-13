@@ -1,0 +1,96 @@
+{% extends "core/base.html" %}
+{% load i18n site_extras %}
+{% block body %}
+{% include "core/sections/nav.html" %}
+<main id="main">
+  <article class="project-page container" id="top">
+    <nav class="breadcrumb" aria-label="{% translate 'Fil d’Ariane' %}">
+      <ol>
+        <li><a href="/">{% translate "Accueil" %}</a></li>
+        <li><a href="/#work">{% translate "Projets" %}</a></li>
+        <li aria-current="page">{{ project.titre }}</li>
+      </ol>
+    </nav>
+
+    <header class="project-page__head">
+      <p class="kicker">{% translate "Étude de cas" %}</p>
+      <h1 class="project-page__title">{{ project.titre }}</h1>
+      {% if project.description %}<p class="lead project-page__lead">{{ project.description }}</p>{% endif %}
+      {% if project.get_stack_list %}
+      <ul class="pills project-page__stack" role="list" aria-label="{% translate 'Technologies' %}">
+        {% for tech in project.get_stack_list %}<li class="pill">{{ tech }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      {% if project.lien_demo or project.lien_github or project.lien_etude_de_cas %}
+      <div class="btn-row project-page__links">
+        {% if project.lien_demo %}<a class="btn btn--solid btn--sm" href="{{ project.lien_demo }}" target="_blank" rel="noopener">{% translate "Voir la démo" %} <span aria-hidden="true">↗</span></a>{% endif %}
+        {% if project.lien_github %}<a class="btn btn--outline btn--sm" href="{{ project.lien_github }}" target="_blank" rel="noopener">{% translate "Code source" %} <span aria-hidden="true">↗</span></a>{% endif %}
+        {% if project.lien_etude_de_cas %}<a class="btn btn--outline btn--sm" href="{{ project.lien_etude_de_cas }}" target="_blank" rel="noopener">{% translate "Article complet" %} <span aria-hidden="true">↗</span></a>{% endif %}
+      </div>
+      {% endif %}
+    </header>
+
+    {% if project.image %}
+    {# Image principale = plus grand élément du premier écran : chargée en priorité, jamais en différé. #}
+    <figure class="project-page__cover">
+      <img src="{% img_src project.image 1200 %}"
+           {% img_srcset project.image "600,900,1200,1800" as cover_srcset %}{% if cover_srcset %}srcset="{{ cover_srcset }}" sizes="(min-width: 1248px) 1152px, calc(100vw - 48px)"{% endif %}
+           alt="{% firstof project.image_alt project.titre %}" width="1200" height="675" fetchpriority="high" decoding="async">
+    </figure>
+    {% endif %}
+
+    <div class="project-page__story">
+      {% if project.probleme %}
+      <section class="glass story-block" aria-labelledby="probleme">
+        <h2 class="story-block__title" id="probleme"><span class="story-block__num" aria-hidden="true">01</span>{% translate "Le problème" %}</h2>
+        <div class="story-block__text">{{ project.probleme|linebreaks }}</div>
+      </section>
+      {% endif %}
+      {% if project.solution %}
+      <section class="glass story-block" aria-labelledby="solution">
+        <h2 class="story-block__title" id="solution"><span class="story-block__num" aria-hidden="true">02</span>{% translate "La solution" %}</h2>
+        <div class="story-block__text">{{ project.solution|linebreaks }}</div>
+      </section>
+      {% endif %}
+      {% if project.resultat %}
+      <section class="story-block story-block--result" aria-labelledby="resultat">
+        <h2 class="story-block__title" id="resultat"><span class="story-block__num" aria-hidden="true">03</span>{% translate "Le résultat" %}</h2>
+        <div class="story-block__text">{{ project.resultat|linebreaks }}</div>
+      </section>
+      {% endif %}
+    </div>
+
+    {% if captures %}
+    <section class="project-page__gallery" aria-labelledby="captures">
+      <h2 class="h2" id="captures">{% translate "Captures" %}</h2>
+      <div class="gallery">
+        {% for capture in captures %}
+        <figure class="gallery__item">
+          <img src="{% img_src capture.image 1100 %}"
+               {% img_srcset capture.image "550,800,1100,1650" as cap_srcset %}{% if cap_srcset %}srcset="{{ cap_srcset }}" sizes="(min-width: 900px) 560px, calc(100vw - 48px)"{% endif %}
+               alt="{{ capture.alt }}" width="1100" height="{{ capture.ratio_height }}" loading="lazy" decoding="async">
+          {% if capture.legende %}<figcaption>{{ capture.legende }}</figcaption>{% endif %}
+        </figure>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if previous_project or next_project %}
+    <nav class="project-nav" aria-label="{% translate 'Autres projets' %}">
+      {% if previous_project %}<a class="project-nav__link" href="{{ previous_project.get_absolute_url }}" rel="prev"><span class="project-nav__label">← {% translate "Projet précédent" %}</span>{{ previous_project.titre }}</a>{% endif %}
+      {% if next_project %}<a class="project-nav__link project-nav__link--next" href="{{ next_project.get_absolute_url }}" rel="next"><span class="project-nav__label">{% translate "Projet suivant" %} →</span>{{ next_project.titre }}</a>{% endif %}
+    </nav>
+    {% endif %}
+
+    {% if config.contact_titre %}
+    <section class="project-cta" aria-labelledby="cta-title">
+      <h2 class="h2 h2--dark" id="cta-title">{{ config.contact_titre|emphasis }}</h2>
+      {% if config.contact_texte %}<p class="project-cta__text">{{ config.contact_texte }}</p>{% endif %}
+      {% if config.cta_nav %}<a class="btn btn--light" href="/#contact">{{ config.cta_nav }}</a>{% endif %}
+    </section>
+    {% endif %}
+  </article>
+</main>
+{% include "core/sections/footer.html" %}
+{% endblock %}

@@ -255,3 +255,173 @@ class FilterTests(TestCase):
             url = 'https://res.cloudinary.com/demo/image/upload/v1/media/p.jpg'
         self.assertEqual(img_src(Img(), 400),
                          'https://res.cloudinary.com/demo/image/upload/w_400,c_limit,f_auto,q_auto/v1/media/p.jpg')
+
+
+@override_settings(**TEST_SETTINGS)
+class SeoTests(TestCase):
+    def setUp(self):
+        call_command('seed_demo', verbosity=0)
+
+    def _json_ld(self, html):
+        import json
+        raw = html.split('<script type="application/ld+json">')[1].split('</script>')[0]
+        return {node['@type']: node for node in json.loads(raw)['@graph']}
+
+    def test_home_head_tags(self):
+        html = self.client.get('/').content.decode()
+        head = html.split('</head>')[0]
+        self.assertIn('<html lang="fr">', html)
+        self.assertIn('<title>Innocent ATCHA — Développeur Django, FastAPI &amp; React | Bénin</title>', head)
+        self.assertIn('<link rel="canonical" href="http://testserver/">', head)
+        for tag in ('property="og:title"', 'property="og:description"', 'property="og:url" content="http://testserver/"',
+                    'property="og:type" content="website"', 'property="og:image:width" content="1200"',
+                    'name="twitter:card" content="summary_large_image"', 'name="twitter:image"'):
+            self.assertIn(tag, head)
+        self.assertNotIn('fonts.googleapis.com', head)  # polices auto-hébergées
+        self.assertNotIn('hreflang', head)  # une seule langue publiée
+        self.assertEqual(html.count('<h1'), 1)
+
+    def test_title_and_description_limits(self):
+        from django.core.exceptions import ValidationError
+        config = SiteConfig.objects.get()
+        config.meta_titre = 'x' * 61
+        with self.assertRaises(ValidationError):
+            config.full_clean()
+        config.meta_titre, config.meta_description = '', 'mot ' * 60
+        config.save()
+        head = self.client.get('/').content.decode().split('</head>')[0]
+        description = head.split('<meta name="description" content="')[1].split('"')[0]
+        self.assertLessEqual(len(description), 155)
+        self.assertTrue(description.endswith('…'))
+
+    def test_json_ld_person_and_service(self):
+        nodes = self._json_ld(self.client.get('/').content.decode())
+        person, business = nodes['Person'], nodes['ProfessionalService']
+        self.assertEqual(person['name'], 'Innocent ATCHA')
+        self.assertEqual(person['jobTitle'], 'Développeur fullstack')
+        self.assertIn('https://www.malt.fr/', person['sameAs'])
+        self.assertIn('https://github.com/', person['sameAs'])
+        self.assertIn('Django', person['knowsAbout'])
+        self.assertEqual(person['address'], {'@type': 'PostalAddress', 'addressLocality': 'Cotonou', 'addressCountry': 'BJ'})
+        self.assertEqual(business['areaServed'], 'Worldwide')
+        self.assertEqual(business['email'], 'contact@example.com')
+        self.assertEqual(business['founder'], {'@id': person['@id']})
+        offers = business['hasOfferCatalog']['itemListElement']
+        self.assertEqual(len(offers), 6)
+        self.assertEqual(offers[0]['itemOffered']['name'], 'Développement web sur mesure')
+        self.assertEqual(business['hasOfferCatalog']['name'], 'Ce que je fais pour vous')
+
+    def test_json_ld_cannot_close_script(self):
+        SiteConfig.objects.update(phrase_accroche='Fin </script><script>alert(1)</script>')
+        html = self.client.get('/').content.decode()
+        block = html.split('<script type="application/ld+json">')[1].split('</script>')[0]
+        self.assertNotIn('<', block)
+        self.assertEqual(self._json_ld(html)['Person']['description'], 'Fin </script><script>alert(1)</script>')
+
+    def test_project_page(self):
+        response = self.client.get('/projets/plateforme-e-commerce-b2b/')
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertEqual(html.count('<h1'), 1)
+        self.assertIn('<h1 class="project-page__title">Plateforme e-commerce B2B</h1>', html)
+        for heading in ('Le problème', 'La solution', 'Le résultat'):
+            self.assertIn(heading, html)
+        self.assertIn('<title>Plateforme e-commerce B2B — Innocent ATCHA</title>', html)
+        self.assertIn('<link rel="canonical" href="http://testserver/projets/plateforme-e-commerce-b2b/">', html)
+        self.assertIn('property="og:type" content="article"', html)
+        self.assertIn('<li class="pill">Stripe</li>', html)
+        self.assertIn('href="/#about"', html)  # menu : ancres de la page d'accueil
+        nodes = self._json_ld(html)
+        self.assertEqual([i['name'] for i in nodes['BreadcrumbList']['itemListElement']],
+                         ['Innocent ATCHA', 'Projets', 'Plateforme e-commerce B2B'])
+        self.assertEqual(nodes['CreativeWork']['name'], 'Plateforme e-commerce B2B')
+        # La carte de la page d'accueil mène à la page interne, pas au lien externe
+        home = self.client.get('/').content.decode()
+        self.assertIn('<a href="/projets/plateforme-e-commerce-b2b/">', home)
+        self.assertNotIn('href="https://example.com/b2b"', home)
+
+    def test_project_without_case_study_has_no_page(self):
+        self.assertEqual(self.client.get('/projets/dashboard-analytics/').status_code, 404)
+        Project.objects.filter(slug='plateforme-e-commerce-b2b').update(visible=False)
+        self.assertEqual(self.client.get('/projets/plateforme-e-commerce-b2b/').status_code, 404)
+
+    def test_slug_created_from_title_and_unique(self):
+        a = Project.objects.create(titre='Mon Projet Été', description='x', stack='Django')
+        b = Project.objects.create(titre='Mon projet été', description='x', stack='Django')
+        self.assertEqual((a.slug, b.slug), ('mon-projet-ete', 'mon-projet-ete-2'))
+
+    def test_sitemap(self):
+        response = self.client.get('/sitemap.xml')
+        self.assertEqual(response.status_code, 200)
+        xml = response.content.decode()
+        self.assertIn('<loc>http://testserver/</loc>', xml)
+        self.assertIn('<loc>http://testserver/projets/plateforme-e-commerce-b2b/</loc>', xml)
+        self.assertNotIn('dashboard-analytics', xml)  # pas de page = pas dans le sitemap
+        self.assertIn('<lastmod>', xml)
+
+    def test_robots_txt(self):
+        response = self.client.get('/robots.txt')
+        self.assertEqual(response['Content-Type'], 'text/plain; charset=utf-8')
+        self.assertEqual(response.content.decode(),
+                         'User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: http://testserver/sitemap.xml\n')
+
+    @override_settings(SITE_DOMAIN='exemple.dev', SITE_URL='https://exemple.dev', ALLOWED_HOSTS=['*'])
+    def test_canonical_domain_everywhere(self):
+        html = self.client.get('/', HTTP_HOST='exemple.dev').content.decode()
+        self.assertIn('<link rel="canonical" href="https://exemple.dev/">', html)
+        self.assertIn('content="https://exemple.dev/static/img/og-image.png"', html)
+        self.assertEqual(self._json_ld(html)['Person']['url'], 'https://exemple.dev/')
+        xml = self.client.get('/sitemap.xml', HTTP_HOST='exemple.dev').content.decode()
+        self.assertIn('<loc>https://exemple.dev/projets/plateforme-e-commerce-b2b/</loc>', xml)
+        self.assertIn('Sitemap: https://exemple.dev/sitemap.xml',
+                      self.client.get('/robots.txt', HTTP_HOST='exemple.dev').content.decode())
+
+    @override_settings(SITE_DOMAIN='exemple.dev', SITE_URL='https://exemple.dev', ALLOWED_HOSTS=['*'])
+    def test_redirects_to_main_domain(self):
+        import os
+        from unittest import mock
+        r = self.client.get('/projets/plateforme-e-commerce-b2b/?a=1', HTTP_HOST='www.exemple.dev')
+        self.assertEqual((r.status_code, r['Location']), (301, 'https://exemple.dev/projets/plateforme-e-commerce-b2b/?a=1'))
+        with mock.patch.dict(os.environ, {'VERCEL_ENV': 'production'}):
+            r = self.client.get('/', HTTP_HOST='portfolio-abc.vercel.app')
+            self.assertEqual((r.status_code, r['Location']), (301, 'https://exemple.dev/'))
+        with mock.patch.dict(os.environ, {'VERCEL_ENV': 'preview'}):
+            r = self.client.get('/', HTTP_HOST='portfolio-git-x.vercel.app')
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r['X-Robots-Tag'], 'noindex')
+        r = self.client.get('/', HTTP_HOST='exemple.dev')
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(r.has_header('X-Robots-Tag'))
+
+    @override_settings(ALLOWED_HOSTS=['*'])
+    def test_no_redirect_without_domain(self):
+        r = self.client.get('/', HTTP_HOST='portfolio-abc.vercel.app')
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(r.has_header('X-Robots-Tag'))
+
+    @override_settings(SEO_LANGUAGES=['fr', 'en'])
+    def test_hreflang_when_english_published(self):
+        head = self.client.get('/projets/plateforme-e-commerce-b2b/').content.decode().split('</head>')[0]
+        self.assertIn('<link rel="alternate" hreflang="fr" href="http://testserver/projets/plateforme-e-commerce-b2b/">', head)
+        self.assertIn('<link rel="alternate" hreflang="en" href="http://testserver/en/projets/plateforme-e-commerce-b2b/">', head)
+        self.assertIn('<link rel="alternate" hreflang="x-default" href="http://testserver/projets/plateforme-e-commerce-b2b/">', head)
+
+    def test_404_is_noindex(self):
+        with self.settings(DEBUG=False):
+            html = self.client.get('/nexiste-pas/').content.decode()
+        self.assertIn('<meta name="robots" content="noindex">', html)
+        self.assertNotIn('rel="canonical"', html)
+
+    def test_images_have_alt_size_and_lazy_loading(self):
+        import re
+        from django.core.files.base import ContentFile
+        from .models import ProjectImage
+        project = Project.objects.get(slug='plateforme-e-commerce-b2b')
+        ProjectImage.objects.create(project=project, image=ContentFile(b'x', name='c.png'), alt='Panier B2B')
+        for url in ('/', '/projets/plateforme-e-commerce-b2b/'):
+            for img in re.findall(r'<img\b[^>]*>', self.client.get(url).content.decode()):
+                self.assertRegex(img, r'\balt="')
+                self.assertRegex(img, r'\bwidth="\d+"')
+                self.assertRegex(img, r'\bheight="\d+"')
+                if 'hero__photo' not in img and 'fetchpriority' not in img:
+                    self.assertIn('loading="lazy"', img)

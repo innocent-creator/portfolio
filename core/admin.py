@@ -3,7 +3,8 @@ from django.template.loader import render_to_string
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from .models import (
-    SERVICE_DESCRIPTION_MAX, SiteConfig, Skill, Project, Service, Testimonial, ContactMessage, MethodStep, BudgetRange,
+    SERVICE_DESCRIPTION_MAX, SiteConfig, Skill, Project, ProjectImage, Service, Testimonial, ContactMessage, MethodStep,
+    BudgetRange,
 )
 
 
@@ -70,8 +71,11 @@ class SiteConfigAdmin(admin.ModelAdmin):
             'description': 'L’année du copyright est ajoutée automatiquement.',
         }),
         ('SEO', {
-            'fields': ('meta_titre', 'meta_description', 'og_image'),
-            'description': 'Titre vide = « Nom complet — Titre ». Description vide = phrase d’accroche.',
+            'fields': ('meta_titre', 'meta_description', 'og_image', 'seo_ville', 'seo_pays'),
+            'description': 'Titre et description de la page d’accueil dans Google et lors d’un partage '
+                           '(LinkedIn, WhatsApp, X…). Ville et pays alimentent les données structurées '
+                           '(fiche « Person » et « ProfessionalService »). Les liens GitHub, LinkedIn, Malt… '
+                           'et les compétences y sont ajoutés automatiquement.',
         }),
     )
     readonly_fields = ('photo_preview',)
@@ -116,14 +120,21 @@ class SkillAdmin(admin.ModelAdmin):
 
 
 # ── Project ───────────────────────────────────────────────────────────
+class ProjectImageInline(admin.TabularInline):
+    model = ProjectImage
+    extra = 1
+    fields = ('image', 'alt', 'legende', 'ordre')
+
+
 @admin.register(Project)
 class ProjectAdmin(admin.ModelAdmin):
-    list_display    = ('image_thumb', 'titre', 'stack_tags', 'en_vedette', 'visible', 'ordre', 'date_creation')
+    inlines         = [ProjectImageInline]
+    list_display    = ('image_thumb', 'titre', 'stack_tags', 'page_link', 'en_vedette', 'visible', 'ordre', 'date_creation')
     list_editable   = ('visible', 'en_vedette', 'ordre')
     list_filter     = ('visible', 'en_vedette')
     search_fields   = ('titre', 'description', 'stack')
     list_per_page   = 15
-    readonly_fields = ('image_preview', 'date_creation')
+    readonly_fields = ('image_preview', 'date_creation', 'page_link')
     fieldsets = (
         ('Infos', {
             'fields': ('titre', 'description', 'stack'),
@@ -134,14 +145,27 @@ class ProjectAdmin(admin.ModelAdmin):
             'description': 'Sans image, un projet vedette affiche une illustration : '
                            '« code » si un extrait est saisi, sinon « interface ».',
         }),
+        ('Étude de cas (page du projet)', {
+            'fields': ('probleme', 'solution', 'resultat', 'slug', 'meta_description', 'page_link'),
+            'description': 'Dès qu’une de ces trois parties est remplie, le projet a sa propre page '
+                           '(/projets/<adresse>/), ajoutée au sitemap pour Google. Ajoutez des captures '
+                           'en bas de la page.',
+        }),
         ('Liens', {
             'fields': ('lien_etude_de_cas', 'lien_demo', 'lien_github'),
-            'description': 'Seuls les liens renseignés sont affichés.',
+            'description': 'Seuls les liens renseignés sont affichés. Lien étude de cas : article externe '
+                           '(utilisé seulement si le projet n’a pas sa propre page).',
         }),
         ('Paramètres', {
             'fields': ('ordre', 'visible', 'en_vedette', 'date_creation'),
         }),
     )
+
+    @admin.display(description='Page')
+    def page_link(self, obj):
+        if obj and obj.has_page:
+            return format_html('<a href="{}" target="_blank" rel="noopener">Voir la page ↗</a>', obj.get_absolute_url())
+        return mark_safe('<span style="color:#a3a6af">Pas de page (étude de cas vide)</span>')
 
     def image_thumb(self, obj):
         if obj.image:

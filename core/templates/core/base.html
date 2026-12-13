@@ -3,35 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{% if config.meta_titre %}{{ config.meta_titre }}{% else %}{{ config.nom_complet }}{% if config.titre %} — {{ config.titre }}{% endif %}{% endif %}{% endblock %}</title>
-  {% firstof config.meta_description config.phrase_accroche as page_description %}
-  {% if page_description %}<meta name="description" content="{{ page_description }}">{% endif %}
+  <title>{{ seo.title }}</title>
+  {% if seo.description %}<meta name="description" content="{{ seo.description }}">{% endif %}
   <meta name="author" content="{{ config.nom_complet }}">
-  <link rel="canonical" href="{% absolute_url request.path %}">
+  {% if seo.noindex %}<meta name="robots" content="noindex">{% else %}<link rel="canonical" href="{{ seo.canonical }}">{% endif %}
+  {% for lang, url in seo.hreflang %}<link rel="alternate" hreflang="{{ lang }}" href="{{ url }}">
+  {% endfor %}
 
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="{% absolute_url request.path %}">
-  <meta property="og:title" content="{% if config.meta_titre %}{{ config.meta_titre }}{% else %}{{ config.nom_complet }}{% if config.titre %} — {{ config.titre }}{% endif %}{% endif %}">
-  {% if page_description %}<meta property="og:description" content="{{ page_description }}">{% endif %}
-  {% if config.og_image %}
-  <meta property="og:image" content="{% img_src config.og_image 1200 as og %}{% absolute_url og %}">
-  {% else %}
-  {# Image par défaut : logo + nom sur fond bleu nuit (static/img/og-image.png). #}
-  <meta property="og:image" content="{% static 'img/og-image.png' as og %}{% absolute_url og %}">
+  <meta property="og:type" content="{{ seo.og_type }}">
+  <meta property="og:site_name" content="{{ config.nom_complet }}">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:url" content="{{ seo.canonical }}">
+  <meta property="og:title" content="{{ seo.title }}">
+  {% if seo.description %}<meta property="og:description" content="{{ seo.description }}">{% endif %}
+  <meta property="og:image" content="{{ seo.image }}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="{{ config.nom_complet }}{% if config.titre %} — {{ config.titre }}{% endif %}">
-  {% endif %}
+  <meta property="og:image:alt" content="{{ seo.image_alt }}">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ seo.title }}">
+  {% if seo.description %}<meta name="twitter:description" content="{{ seo.description }}">{% endif %}
+  <meta name="twitter:image" content="{{ seo.image }}">
+  <meta name="twitter:image:alt" content="{{ seo.image_alt }}">
+  {{ seo.json_ld }}
 
   <link rel="icon" type="image/svg+xml" href="{% asset 'img/favicon.svg' %}">
   <link rel="icon" type="image/png" sizes="32x32" href="{% asset 'img/favicon-32.png' %}">
   <link rel="apple-touch-icon" sizes="180x180" href="{% asset 'img/apple-touch-icon.png' %}">
   <meta name="theme-color" content="#dfe4f6">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+  {# Polices du premier écran (texte courant + grand titre) : chargées en priorité. #}
+  <link rel="preload" href="{% static 'fonts/inter-var-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fonts/instrument-serif-regular-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% asset 'css/site.css' %}">
   <script>document.documentElement.classList.add('js')</script>
 </head>
