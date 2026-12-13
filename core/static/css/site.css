@@ -1,6 +1,6 @@
 /* ==========================================================================
    Site public — design system « Steep »
-   Encre / blanc / pêche / sienne. Instrument Serif · Inter · JetBrains Mono.
+   Encre / blanc / bleu vif / bleu nuit. Instrument Serif · Inter · JetBrains Mono.
    ========================================================================== */
 
 /* ---------- 1. Tokens ---------- */
@@ -13,12 +13,15 @@
   --text-body: #3d4048;
   --border: #ececee;
   --border-strong: #e2e2e5;
-  --accent: #3b4bc8;        /* indigo : mots en italique, petits accents, liens au survol */
-  --accent-soft: #c9d3f5;   /* indigo clair : accents sur fond sombre */
-  --accent-tint: #eef1fb;   /* lavande très clair : champs, pastilles */
-  --dark: #17191c;
-  --dark-card: #24272c;
-  --dark-line: #33363c;
+  --accent: #2563eb;        /* bleu vif : mots en italique, liens, icônes, cartes fortes */
+  --accent-hover: #1d4ed8;  /* survol des boutons pleins */
+  --accent-soft: #93b4ff;   /* bleu clair : accents sur fond sombre */
+  --accent-tint: #e8f0ff;   /* bleu très clair : fonds d'icônes, pastilles, champs */
+  --accent-ink: #1e40af;    /* texte sur --accent-tint */
+  --navy: #0b1f4d;          /* bleu nuit : grands blocs sombres (projets, footer) */
+  --dark: var(--navy);
+  --dark-card: #13295e;
+  --dark-line: #24396e;
   --dark-text: #f4f4f5;
   --dark-muted: #a3a6af;
   --dark-soft: #c9ccd3;
@@ -90,7 +93,7 @@ h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
 ul[role='list'], ol[role='list'] { list-style: none; padding: 0; }
 
 a { color: var(--ink); text-underline-offset: .18em; }
-a:hover { color: var(--accent); }
+a:hover { color: var(--accent-hover); } /* #1d4ed8 : AA sur tout le fond de page */
 
 :focus-visible {
   outline: 2px solid var(--ink);
@@ -193,10 +196,10 @@ a:hover { color: var(--accent); }
   cursor: pointer;
   transition: background-color .2s var(--ease), color .2s var(--ease), transform .2s var(--ease);
 }
-.btn--solid { background: var(--ink); color: var(--white); }
-.btn--solid:hover { background: var(--accent); border-color: var(--accent); color: var(--white); }
-.btn--outline { background: transparent; color: var(--ink); }
-.btn--outline:hover { background: var(--ink); color: var(--white); }
+.btn--solid { background: var(--accent); border-color: var(--accent); color: var(--white); }
+.btn--solid:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--white); }
+.btn--outline { background: rgba(255, 255, 255, .6); /* AA : texte bleu ≥ 4.5:1 sur le fond */ border-color: var(--accent); color: var(--accent); }
+.btn--outline:hover { background: var(--white); border-color: var(--accent); color: var(--accent); }
 .btn--sm { min-height: 44px; padding: 11px 22px; font-size: 15px; }
 .btn--block { width: 100%; }
 .btn[disabled] { opacity: .6; cursor: progress; }
@@ -372,7 +375,7 @@ a:hover { color: var(--accent); }
   flex: none; border-radius: 16px; padding: 16px 18px;
   display: flex; flex-direction: column; justify-content: center;
 }
-.band-card--code { background: var(--ink); color: #e8e8ea; }
+.band-card--code { background: var(--navy); color: #e8e8ea; }
 .code-block { margin: 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.7; }
 .band-card--stack {
   width: 220px;
@@ -507,8 +510,8 @@ a:hover { color: var(--accent); }
 .mock-ui__tile { height: clamp(56px, 9vw, 84px); border-radius: 10px; background: var(--card); }
 .mock-ui__tile--accent { background: var(--accent-soft); }
 .mock-ui__line { height: 8px; border-radius: 4px; background: #e9e9ec; }
-.mock-ui__bar { grid-column: span 3; height: 36px; border-radius: var(--radius-pill); background: var(--ink); }
-.project-card--ink .mock-ui { background: #111316; }
+.mock-ui__bar { grid-column: span 3; height: 36px; border-radius: var(--radius-pill); background: var(--accent); }
+.project-card--ink .mock-ui { background: #081738; }
 .project-card--ink .mock-ui__tile { background: var(--dark-line); }
 .project-card--ink .mock-ui__tile--accent { background: var(--accent); }
 .project-card--ink .mock-ui__line { background: var(--dark-line); }
@@ -516,12 +519,12 @@ a:hover { color: var(--accent); }
 
 .mock-code {
   display: flex; flex-direction: column; justify-content: center;
-  padding: 18px; background: #111316; color: var(--dark-soft);
+  padding: 18px; background: #081738; color: var(--dark-soft);
   font-family: var(--font-mono); font-size: 13px; line-height: 1.8;
   overflow: hidden;
 }
 .mock-code .code-line { white-space: pre-wrap; overflow-wrap: anywhere; }
-.project-card--tint .mock-code { background: var(--ink); }
+.project-card--tint .mock-code { background: var(--navy); }
 
 .project-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: auto; font-weight: 500; }
 .project-links a { text-decoration: underline; text-decoration-thickness: 1px; }
@@ -533,7 +536,7 @@ a:hover { color: var(--accent); }
   min-width: 0;
   transition: border-color .2s var(--ease), background-color .2s var(--ease);
 }
-.project-mini:hover { border-color: #4a4e57; background: rgba(255, 255, 255, .02); }
+.project-mini:hover { border-color: #3a5191; background: rgba(255, 255, 255, .02); }
 .project-mini__title { font-family: var(--font-serif); font-weight: 400; font-size: 28px; line-height: 1.15; }
 .project-mini__stack { font-size: 14px; color: var(--dark-muted); }
 
@@ -604,7 +607,7 @@ a:hover { color: var(--accent); }
 }
 .quote__avatar--initials {
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--accent-tint); color: var(--accent);
+  background: var(--accent-tint); color: var(--accent-ink);
   font-size: 15px; font-weight: 600; letter-spacing: .02em;
 }
 .quote__who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -700,7 +703,7 @@ a:hover { color: var(--accent); }
   .site-footer__grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr); }
 }
 .logo--footer { font-size: 32px; }
-.logo--footer .logo__mark { height: 40px; color: #e8e8ea; --logo-accent: #22d3ee; }
+.logo--footer .logo__mark { height: 40px; color: #e8e8ea; --logo-accent: var(--accent-soft); }
 .site-footer__tagline { margin-top: 16px; max-width: 360px; color: var(--dark-muted); }
 .site-footer__heading {
   margin-bottom: 16px;
