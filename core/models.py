@@ -5,6 +5,8 @@ from django.core.validators import MaxLengthValidator, MaxValueValidator, MinVal
 from django.urls import reverse
 from django.utils.text import slugify
 
+from .storage import get_raw_storage
+
 # Longueurs affichées par Google avant coupure (≈ 600 px pour le titre).
 SEO_TITLE_MAX = 60
 SEO_DESCRIPTION_MAX = 155
@@ -23,7 +25,8 @@ class SiteConfig(models.Model):
     github = models.URLField(blank=True, default='https://github.com')
     linkedin = models.URLField(blank=True, default='https://linkedin.com')
     twitter = models.URLField(blank=True)
-    cv = models.FileField(upload_to='cv/', blank=True, null=True)
+    # PDF (ou autre fichier non-image) : stockage Cloudinary « raw ».
+    cv = models.FileField(upload_to='cv/', blank=True, null=True, storage=get_raw_storage)
     annees_experience = models.PositiveIntegerField(default=3)
     projets_realises = models.PositiveIntegerField(default=20)
     clients_satisfaits = models.PositiveIntegerField(default=15)
@@ -239,10 +242,13 @@ class ProjectImage(models.Model):
 
     def save(self, *args, **kwargs):
         # Dimensions mémorisées pour width/height : pas de décalage de mise en page.
-        try:
-            self.largeur, self.hauteur = self.image.width, self.image.height
-        except (ValueError, OSError, TypeError):
-            pass
+        # Lues seulement sur un nouvel envoi (fichier en mémoire ou dans /tmp), pour ne
+        # pas retélécharger l'image depuis Cloudinary à chaque enregistrement.
+        if self.image and not self.image._committed:
+            try:
+                self.largeur, self.hauteur = self.image.width, self.image.height
+            except (ValueError, OSError, TypeError):
+                pass
         super().save(*args, **kwargs)
 
     @property

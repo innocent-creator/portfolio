@@ -7,6 +7,7 @@ from .templatetags.site_extras import emphasis, img_src
 
 TEST_SETTINGS = dict(SECURE_SSL_REDIRECT=False, STORAGES={
     'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
+    'raw': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
     'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
 })
 
@@ -425,3 +426,115 @@ class SeoTests(TestCase):
                 self.assertRegex(img, r'\bheight="\d+"')
                 if 'hero__photo' not in img and 'fetchpriority' not in img:
                     self.assertIn('loading="lazy"', img)
+
+
+PROD_STORAGES = {
+    'default': {'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage'},
+    'raw': {'BACKEND': 'core.storage.RawCloudinaryStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class MediaStorageTests(TestCase):
+    """Production : les fichiers envoyés vont sur Cloudinary, jamais sur le disque (lecture seule sur Vercel)."""
+
+    def setUp(self):
+        import os
+        import shutil
+        import tempfile
+        import cloudinary
+        self.media_root = tempfile.mkdtemp()
+        os.chmod(self.media_root, 0o555)  # comme /var/task sur Vercel
+        self.addCleanup(shutil.rmtree, self.media_root)
+        self.addCleanup(os.chmod, self.media_root, 0o755)
+        previous = cloudinary.config().cloud_name
+        cloudinary.config(cloud_name='demo-test')
+        self.addCleanup(cloudinary.config, cloud_name=previous)
+        self.uploads = []
+
+    def _fake_upload(self, content, **options):
+        """Remplace l'appel réseau à Cloudinary : même identifiant que celui que Cloudinary renverrait."""
+        import os
+        base, ext = os.path.splitext(os.path.basename(content.name))
+        public_id = f"{options.get('folder', '')}/{base}_x1y2" + (ext if options['resource_type'] == 'raw' else '')
+        self.uploads.append({'resource_type': options['resource_type'], 'public_id': public_id, 'data': content.read()})
+        return {'public_id': public_id}
+
+    def _png(self):
+        from io import BytesIO
+        from PIL import Image
+        buf = BytesIO()
+        Image.new('RGB', (4, 3), '#2563eb').save(buf, 'PNG')
+        return buf.getvalue()
+
+    def test_read_only_media_root_is_really_read_only(self):
+        from django.core.files.base import ContentFile
+        from django.core.files.storage import FileSystemStorage
+        with self.assertRaises(PermissionError):
+            FileSystemStorage(location=self.media_root).save('profile/x.png', ContentFile(b'x'))
+
+    def test_uploads_go_to_cloudinary_not_disk(self):
+        import os
+        from unittest import mock
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>'
+        with override_settings(MEDIA_ROOT=self.media_root, STORAGES=PROD_STORAGES), \
+                mock.patch('cloudinary.uploader.upload', side_effect=self._fake_upload):
+            config = SiteConfig.objects.get_or_create(pk=1)[0]
+            config.photo = SimpleUploadedFile('photo.png', self._png(), content_type='image/png')
+            config.cv = SimpleUploadedFile('logo.svg', svg, content_type='image/svg+xml')
+            config.save()
+
+            config = SiteConfig.objects.get(pk=1)
+            self.assertEqual([u['resource_type'] for u in self.uploads], ['image', 'raw'])
+            self.assertEqual(self.uploads[1]['data'], svg)
+            self.assertEqual(config.photo.name, 'media/profile/photo_x1y2')
+            self.assertEqual(config.cv.name, 'media/cv/logo_x1y2.svg')
+            self.assertTrue(config.photo.url.startswith('https://res.cloudinary.com/demo-test/image/upload/'))
+            self.assertIn('/raw/upload/', config.cv.url)
+            self.assertTrue(config.cv.url.endswith('/media/cv/logo_x1y2.svg'))
+        self.assertEqual(os.listdir(self.media_root), [])  # rien d'écrit sur le disque
+
+    def test_old_cv_sent_as_image_keeps_its_url(self):
+        with override_settings(STORAGES=PROD_STORAGES):
+            SiteConfig.objects.get_or_create(pk=1)
+            SiteConfig.objects.filter(pk=1).update(cv='media/cv/ancien_cv')  # envoyé avant, sans extension
+            self.assertIn('/image/upload/', SiteConfig.objects.get(pk=1).cv.url)
+
+    def test_project_capture_dimensions_without_disk(self):
+        import os
+        from unittest import mock
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .models import ProjectImage
+        with override_settings(MEDIA_ROOT=self.media_root, STORAGES=PROD_STORAGES), \
+                mock.patch('cloudinary.uploader.upload', side_effect=self._fake_upload):
+            project = Project.objects.create(titre='P', description='d', stack='Django')
+            capture = ProjectImage.objects.create(project=project, alt='Écran',
+                                                  image=SimpleUploadedFile('ecran.png', self._png()))
+            self.assertEqual((capture.largeur, capture.hauteur), (4, 3))
+            with mock.patch('requests.get') as download:  # réenregistrer ne retélécharge pas l'image
+                capture.alt = 'Écran principal'
+                capture.save()
+                download.assert_not_called()
+        self.assertEqual(os.listdir(self.media_root), [])
+
+    def test_deploy_check_requires_cloudinary(self):
+        from django.core.checks import run_checks
+        with override_settings(DEBUG=False, USE_CLOUDINARY=False):
+            ids = [e.id for e in run_checks(include_deployment_checks=True)]
+            self.assertIn('core.E001', ids)
+            self.assertNotIn('core.E001', [e.id for e in run_checks()])  # ne bloque pas migrate…
+        with override_settings(DEBUG=False, USE_CLOUDINARY=True):
+            self.assertNotIn('core.E001', [e.id for e in run_checks(include_deployment_checks=True)])
+
+    def test_credentials_read_from_environment(self):
+        import os
+        from unittest import mock
+        from portfolio.settings import _cloudinary_credentials
+        with mock.patch.dict(os.environ, {'CLOUDINARY_URL': 'cloudinary://123456:s%2Fecret@mon-cloud'}):
+            self.assertEqual(_cloudinary_credentials(),
+                             {'CLOUD_NAME': 'mon-cloud', 'API_KEY': '123456', 'API_SECRET': 's/ecret'})
+        env = {'CLOUDINARY_URL': '', 'CLOUDINARY_CLOUD_NAME': 'c', 'CLOUDINARY_API_KEY': 'k', 'CLOUDINARY_API_SECRET': 's'}
+        with mock.patch.dict(os.environ, env):
+            self.assertEqual(_cloudinary_credentials(), {'CLOUD_NAME': 'c', 'API_KEY': 'k', 'API_SECRET': 's'})
