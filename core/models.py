@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils.text import slugify
 from django.utils.translation import get_language
 
+from .direct_upload import upload_meta
 from .storage import get_raw_storage
 
 CV_MAX_MB = 5
@@ -21,16 +22,18 @@ def validate_cv_pdf(file):
         return
     if not file.name.lower().endswith('.pdf'):
         raise ValidationError('Le CV doit être un fichier PDF (.pdf).')
+    # Fichier déjà en ligne (dont l'envoi direct, vérifié par core.direct_upload) : rien à
+    # relire. file.size interrogerait Cloudinary à chaque enregistrement.
+    if getattr(file, '_committed', False):
+        return
     if file.size > CV_MAX_MB * 1024 * 1024:
         raise ValidationError(f'Le CV ne doit pas dépasser {CV_MAX_MB} Mo (fichier actuel : '
                               f'{file.size / 1024 / 1024:.1f} Mo).'.replace('.', ','))
-    # Contenu : seulement pour un nouvel envoi (inutile de retélécharger le fichier déjà en ligne).
-    if not getattr(file, '_committed', False):
-        file.seek(0)
-        head = file.read(1024)
-        file.seek(0)
-        if b'%PDF-' not in head:
-            raise ValidationError('Ce fichier n’est pas un PDF valide.')
+    file.seek(0)
+    head = file.read(1024)
+    file.seek(0)
+    if b'%PDF-' not in head:
+        raise ValidationError('Ce fichier n’est pas un PDF valide.')
 
 
 def _human_size(size):
@@ -177,7 +180,11 @@ class SiteConfig(models.Model):
         # pour ne jamais interroger Cloudinary à l'affichage.
         for lang in CV_LANGUAGES:
             file = getattr(self, f'cv_{lang}')
-            if file and not file._committed:
+            meta = upload_meta(file)
+            if meta:  # envoi direct navigateur → Cloudinary : taille fournie par la vérification
+                setattr(self, f'cv_{lang}_taille', meta.get('b'))
+                self.cv_updated_at = timezone.now()
+            elif file and not file._committed:
                 setattr(self, f'cv_{lang}_taille', file.size)
                 self.cv_updated_at = timezone.now()
             elif not file:
@@ -320,7 +327,10 @@ class ProjectImage(models.Model):
         # Dimensions mémorisées pour width/height : pas de décalage de mise en page.
         # Lues seulement sur un nouvel envoi (fichier en mémoire ou dans /tmp), pour ne
         # pas retélécharger l'image depuis Cloudinary à chaque enregistrement.
-        if self.image and not self.image._committed:
+        meta = upload_meta(self.image)
+        if meta and meta.get('w') and meta.get('h'):  # envoi direct : dimensions lues par Cloudinary
+            self.largeur, self.hauteur = meta['w'], meta['h']
+        elif self.image and not self.image._committed:
             try:
                 self.largeur, self.hauteur = self.image.width, self.image.height
             except (ValueError, OSError, TypeError):

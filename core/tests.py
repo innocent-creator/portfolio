@@ -861,3 +861,263 @@ class I18nTests(TestCase):
         moyenne = round(sum(notes) / len(notes), 1)
         self.assertIn(f'<em>{moyenne}</em> average rating'.replace(',', '.'), en)
         self.assertIn(f'<em>{str(moyenne).replace(".", ",")}</em> de moyenne', fr)
+
+
+# ── Envoi direct navigateur → Cloudinary (admin) ──────────────────────
+DU_SETTINGS = dict(
+    SECURE_SSL_REDIRECT=False, STORAGES=PROD_STORAGES, USE_CLOUDINARY=True,
+    CLOUDINARY_STORAGE={'CLOUD_NAME': 'demo-test', 'API_KEY': '123456', 'API_SECRET': 'secret-de-test'},
+)
+MB = 1024 * 1024
+
+
+def _form_data(html, form_id):
+    """Valeurs envoyées par le formulaire `form_id` de la page, comme le ferait le navigateur."""
+    from html.parser import HTMLParser
+
+    class P(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.inside, self.data, self.select, self.textarea = False, [], None, None
+
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            if tag == 'form' and a.get('id') == form_id:
+                self.inside = True
+            if not self.inside:
+                return
+            name = a.get('name')
+            if tag == 'input' and name and a.get('type') not in ('submit', 'file', 'button'):
+                if a.get('type') in ('checkbox', 'radio') and 'checked' not in a:
+                    return
+                self.data.append((name, a.get('value', 'on' if a.get('type') == 'checkbox' else '')))
+            elif tag == 'select' and name:
+                self.select = [name, None, None]
+            elif tag == 'option' and self.select:
+                if self.select[2] is None:
+                    self.select[2] = a.get('value', '')
+                if 'selected' in a:
+                    self.select[1] = a.get('value', '')
+            elif tag == 'textarea' and name:
+                self.textarea = [name, '']
+
+        def handle_endtag(self, tag):
+            if tag == 'form':
+                self.inside = False
+            elif tag == 'select' and self.select:
+                if 'multiple' not in self.select[0]:
+                    value = self.select[1] if self.select[1] is not None else (self.select[2] or '')
+                    if self.select[1] is not None or value:
+                        self.data.append((self.select[0], value))
+                self.select = None
+            elif tag == 'textarea' and self.textarea:
+                self.data.append(tuple(self.textarea))
+                self.textarea = None
+
+        def handle_data(self, data):
+            if self.textarea is not None:
+                self.textarea[1] += data
+
+    p = P()
+    p.feed(html)
+    return dict(p.data)
+
+
+@override_settings(**DU_SETTINGS)
+class DirectUploadTests(TestCase):
+    """Fichiers de l'admin : envoyés par le navigateur directement à Cloudinary (limite Vercel 4,5 Mo)."""
+
+    def setUp(self):
+        import cloudinary
+        from django.contrib.auth.models import User
+        from unittest import mock
+        call_command('seed_demo', verbosity=0)
+        previous = cloudinary.config().__dict__.copy()
+        cloudinary.config(cloud_name='demo-test', api_key='123456', api_secret='secret-de-test')
+        self.addCleanup(lambda: cloudinary.config(**{k: previous.get(k) for k in ('cloud_name', 'api_key', 'api_secret')}))
+        self.admin = User.objects.create_superuser('admin', 'a@example.invalid', 'pw-test-123')
+        self.client.force_login(self.admin)
+        # Aucun envoi serveur → Cloudinary ne doit avoir lieu.
+        patcher = mock.patch('cloudinary.uploader.upload', side_effect=AssertionError('envoi serveur interdit'))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _sign(self, field, filename, size, client=None):
+        return (client or self.client).post('/admin/direct-upload/sign/',
+                                            {'field': field, 'filename': filename, 'size': size})
+
+    def _verify(self, field, public_id, resource, head=b'%PDF-1.7\n'):
+        from unittest import mock
+        with mock.patch('cloudinary.api.resource', return_value=resource) as res, \
+                mock.patch('core.direct_upload._fetch_head', return_value=head), \
+                mock.patch('cloudinary.uploader.destroy') as destroy:
+            response = self.client.post('/admin/direct-upload/verify/', {'field': field, 'public_id': public_id})
+        return response, res, destroy
+
+    def _token(self, field, public_id, **resource):
+        resource.setdefault('bytes', 300 * 1024)
+        resource.setdefault('secure_url', f'https://res.cloudinary.com/demo-test/raw/upload/v1/{public_id}')
+        response, _, _ = self._verify(field, public_id, resource)
+        self.assertEqual(response.status_code, 200, response.content)
+        return response.json()['token']
+
+    # ── Signature ──
+    def test_sign_requires_staff(self):
+        from django.test import Client
+        response = self._sign('core.siteconfig.cv_fr', 'cv.pdf', 1000, client=Client())
+        self.assertEqual(response.status_code, 403)
+        self.assertNotIn('signature', response.content.decode())
+
+    def test_sign_returns_signed_params_without_secret(self):
+        import cloudinary.utils
+        response = self._sign('core.siteconfig.cv_fr', 'Mon CV 2026.pdf', 3 * MB)
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body['url'], 'https://api.cloudinary.com/v1_1/demo-test/raw/upload')
+        fields = body['fields']
+        self.assertNotIn('secret-de-test', response.content.decode())
+        self.assertEqual(fields['folder'], 'media/cv')
+        self.assertRegex(fields['public_id'], r'^mon-cv-2026_[0-9a-f]{8}\.pdf$')
+        self.assertEqual(fields['api_key'], '123456')
+        signed = {k: v for k, v in fields.items() if k not in ('signature', 'api_key')}
+        self.assertEqual(fields['signature'], cloudinary.utils.api_sign_request(signed, 'secret-de-test'))
+
+        image = self._sign('core.testimonial.photo', 'photo.JPG', 6 * MB).json()
+        self.assertTrue(image['url'].endswith('/image/upload'))
+        self.assertEqual(image['fields']['folder'], 'media/testimonials')
+        self.assertIn('q_auto', image['fields']['transformation'])
+        self.assertIn('jpg', image['fields']['allowed_formats'])
+
+    def test_sign_rejects_wrong_type_and_size(self):
+        cases = [
+            ('core.siteconfig.cv_fr', 'cv.docx', 1000, 'PDF'),
+            ('core.siteconfig.cv_en', 'cv.pdf', 5 * MB + 1, 'trop lourd'),
+            ('core.siteconfig.photo', 'photo.pdf', 1000, 'image'),
+            ('core.project.image', 'capture.png', 8 * MB + 1, 'trop lourd'),
+            ('core.siteconfig.nom_complet', 'x.pdf', 10, 'inconnu'),
+        ]
+        for field, name, size, message in cases:
+            response = self._sign(field, name, size)
+            self.assertEqual(response.status_code, 400, (field, name))
+            self.assertIn(message, response.json()['error'])
+        self.assertEqual(self._sign('core.project.image', 'capture.png', 8 * MB).status_code, 200)
+
+    # ── Vérification après envoi ──
+    def test_verify_accepts_pdf_and_refuses_bad_files(self):
+        ok, res, destroy = self._verify('core.siteconfig.cv_fr', 'media/cv/cv_ab12cd34.pdf',
+                                        {'bytes': 3 * MB, 'secure_url': 'https://res.cloudinary.com/x.pdf'})
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(ok.json()['size'], '3,0 Mo')
+        res.assert_called_once()
+        self.assertEqual(res.call_args.kwargs['resource_type'], 'raw')
+        destroy.assert_not_called()
+
+        too_big, _, destroy = self._verify('core.siteconfig.cv_fr', 'media/cv/cv.pdf', {'bytes': 6 * MB, 'secure_url': 'u'})
+        self.assertEqual(too_big.status_code, 400)
+        self.assertIn('Fichier trop lourd : 6,0 Mo, 5 Mo maximum.', too_big.json()['error'])
+        destroy.assert_called_once()  # le fichier refusé est supprimé de Cloudinary
+
+        fake, _, destroy = self._verify('core.siteconfig.cv_fr', 'media/cv/cv.pdf', {'bytes': 100, 'secure_url': 'u'},
+                                        head=b'<html>')
+        self.assertIn('pas un PDF valide', fake.json()['error'])
+        destroy.assert_called_once()
+
+        outside, res, _ = self._verify('core.siteconfig.cv_fr', 'media/autre/cv.pdf', {'bytes': 1})
+        self.assertEqual(outside.status_code, 400)
+        res.assert_not_called()
+
+        image, _, destroy = self._verify('core.siteconfig.photo', 'media/profile/p_1', {'bytes': 9 * MB, 'format': 'jpg'})
+        self.assertIn('8 Mo maximum', image.json()['error'])
+        destroy.assert_called_once()
+
+    # ── Formulaire de l'admin ──
+    def test_admin_form_has_no_file_input_and_is_not_multipart(self):
+        html = self.client.get('/admin/core/siteconfig/1/change/').content.decode()
+        self.assertNotIn('enctype="multipart/form-data"', html)
+        self.assertEqual(html.count('class="du" data-du'), 4)  # photo, CV FR, CV EN, image de partage
+        import re
+        for tag in re.findall(r'<input[^>]*type="file"[^>]*>', html):
+            self.assertNotIn('name=', tag)  # le fichier ne part jamais avec le formulaire
+        self.assertIn('admin/js/direct-upload.js', html)
+        self.assertNotIn('Aperçu photo', html)  # aperçu intégré au widget
+
+    def test_save_two_cvs_and_image_without_server_upload(self):
+        page = self.client.get('/admin/core/siteconfig/1/change/').content.decode()
+        data = _form_data(page, 'siteconfig_form')
+        data['cv_fr'] = self._token('core.siteconfig.cv_fr', 'media/cv/cv-fr_11111111.pdf', bytes=3 * MB)
+        data['cv_en'] = self._token('core.siteconfig.cv_en', 'media/cv/cv-en_22222222.pdf', bytes=2 * MB)
+        data['photo'] = self._token('core.siteconfig.photo', 'media/profile/moi_33333333',
+                                    bytes=6 * MB, format='jpg', width=2400, height=2400)
+        response = self.client.post('/admin/core/siteconfig/1/change/', data)
+        self.assertEqual(response.status_code, 302, response.content.decode()[:3000])
+        config = SiteConfig.objects.get(pk=1)
+        self.assertEqual(config.cv_fr.name, 'media/cv/cv-fr_11111111.pdf')
+        self.assertEqual(config.cv_en.name, 'media/cv/cv-en_22222222.pdf')
+        self.assertEqual(config.photo.name, 'media/profile/moi_33333333')
+        self.assertEqual((config.cv_fr_taille, config.cv_en_taille), (3 * MB, 2 * MB))
+        self.assertIsNotNone(config.cv_updated_at)
+        self.assertTrue(config.cv_fr.url.startswith('https://res.cloudinary.com/demo-test/raw/upload/'))
+        self.assertTrue(config.photo.url.startswith('https://res.cloudinary.com/demo-test/image/upload/'))
+
+        # Simple modification de texte : fichiers, taille et date inchangés, aucun appel réseau.
+        updated = config.cv_updated_at
+        data = _form_data(self.client.get('/admin/core/siteconfig/1/change/').content.decode(), 'siteconfig_form')
+        data['nom_court'] = 'Inno'
+        self.assertEqual(self.client.post('/admin/core/siteconfig/1/change/', data).status_code, 302)
+        config.refresh_from_db()
+        self.assertEqual((config.cv_fr.name, config.cv_fr_taille, config.cv_updated_at),
+                         ('media/cv/cv-fr_11111111.pdf', 3 * MB, updated))
+
+        # « Supprimer »
+        data['cv_en__clear'] = '1'
+        self.assertEqual(self.client.post('/admin/core/siteconfig/1/change/', data).status_code, 302)
+        config.refresh_from_db()
+        self.assertFalse(config.cv_en)
+        self.assertIsNone(config.cv_en_taille)
+        self.assertEqual(config.cv_fr.name, 'media/cv/cv-fr_11111111.pdf')
+
+    def test_token_cannot_be_forged_or_reused_on_another_field(self):
+        page = self.client.get('/admin/core/siteconfig/1/change/').content.decode()
+        data = _form_data(page, 'siteconfig_form')
+        data['cv_fr'] = self._token('core.siteconfig.photo', 'media/profile/x', bytes=10, format='png')
+        response = self.client.post('/admin/core/siteconfig/1/change/', data)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('Envoi expiré ou invalide', response.content.decode())
+        data['cv_fr'] = 'media/cv/nimporte-quoi.pdf'
+        self.assertIn('Envoi expiré ou invalide',
+                      self.client.post('/admin/core/siteconfig/1/change/', data).content.decode())
+        self.assertFalse(SiteConfig.objects.get(pk=1).cv_fr)
+
+    def test_project_capture_inline_keeps_dimensions(self):
+        from .models import ProjectImage
+        project = Project.objects.first()
+        url = f'/admin/core/project/{project.pk}/change/'
+        data = _form_data(self.client.get(url).content.decode(), 'project_form')
+        prefix = 'captures'
+        n = int(data[f'{prefix}-TOTAL_FORMS']) - 1  # formulaire vide ajouté (extra = 1)
+        data[f'{prefix}-{n}-image'] = self._token('core.projectimage.image', 'media/projects/captures/c_44444444',
+                                                   bytes=4 * MB, format='png', width=1600, height=900)
+        data[f'{prefix}-{n}-alt_fr'] = 'Tableau de bord'
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, 302, response.content.decode()[:2000])
+        capture = ProjectImage.objects.get(image='media/projects/captures/c_44444444')
+        self.assertEqual((capture.largeur, capture.hauteur), (1600, 900))
+
+    def test_oversized_request_gets_readable_error(self):
+        response = self.client.post('/admin/core/siteconfig/1/change/', {'x': '1'}, CONTENT_LENGTH=str(5 * MB))
+        self.assertEqual(response.status_code, 413)
+        html = response.content.decode()
+        self.assertIn('Envoi trop lourd', html)
+        self.assertIn('5,0 Mo', html)
+        self.assertEqual(SiteConfig.objects.get(pk=1).nom_court, SiteConfig.objects.get(pk=1).nom_court)
+
+    @override_settings(USE_CLOUDINARY=False, STORAGES={
+        'default': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
+        'raw': {'BACKEND': 'django.core.files.storage.InMemoryStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    def test_without_cloudinary_classic_file_field(self):
+        html = self.client.get('/admin/core/siteconfig/1/change/').content.decode()
+        self.assertIn('enctype="multipart/form-data"', html)
+        self.assertNotIn('class="du" data-du', html)
+        self.assertEqual(self._sign('core.siteconfig.cv_fr', 'cv.pdf', 10).status_code, 503)

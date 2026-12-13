@@ -1,0 +1,43 @@
+{# Envoi direct vers Cloudinary : voir core/direct_upload.py et admin/js/direct-upload.js. #}
+<div class="du" data-du
+     data-field="{{ spec.key }}" data-kind="{{ spec.kind }}" data-max-bytes="{{ spec.max_bytes }}"
+     data-max-mb="{{ spec.max_mb }}" data-sign-url="{{ sign_url }}" data-verify-url="{{ verify_url }}"
+     {% if required %}data-required{% endif %}>
+  <input type="hidden" name="{{ name }}" value="{{ token }}" data-du-token>
+  <input type="hidden" name="{{ name }}__clear" value="" data-du-clear>
+
+  <div class="du__current" data-du-current{% if not current %} hidden{% endif %}>
+    {% if spec.kind == 'image' %}
+      <a class="du__thumb" data-du-link href="{% if current %}{{ current.url }}{% endif %}" target="_blank" rel="noopener">
+        <img data-du-thumb src="{% if current %}{{ current.thumb|default:current.url }}{% endif %}" alt=""{% if not current.url %} hidden{% endif %}>
+      </a>
+    {% else %}
+      <span class="du__icon" aria-hidden="true">PDF</span>
+    {% endif %}
+    <span class="du__meta">
+      <a data-du-name href="{% if current %}{{ current.url }}{% endif %}" target="_blank" rel="noopener">{% if current %}{{ current.name }}{% endif %}</a>
+      <small data-du-size>{% if current.pending %}Envoyé : cliquez sur « Enregistrer » pour le garder.{% endif %}</small>
+    </span>
+  </div>
+  <p class="du__empty" data-du-empty{% if current %} hidden{% endif %}>{% if spec.kind == 'pdf' %}Aucun fichier{% else %}Aucune image{% endif %}</p>
+  <p class="du__removed" data-du-removed hidden>Sera supprimé à l’enregistrement.
+    <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-du-undo>Annuler</button></p>
+
+  <div class="du__actions">
+    {# Pas d'attribut name : le fichier ne part jamais avec le formulaire. #}
+    <input type="file" id="{{ id }}" class="du__input" accept="{{ spec.accept }}" data-du-input>
+    <label class="btn btn-sm btn-outline-secondary du__pick" for="{{ id }}">
+      <span data-du-pick-label>{% if current %}Remplacer{% else %}Choisir un fichier{% endif %}</span>
+    </label>
+    <button type="button" class="btn btn-sm btn-outline-danger" data-du-remove{% if not current or required %} hidden{% endif %}>Supprimer</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-du-retry hidden>Réessayer</button>
+    <button type="button" class="btn btn-sm btn-link" data-du-cancel hidden>Annuler l’envoi</button>
+  </div>
+
+  <div class="du__progress" data-du-progress hidden>
+    <div class="du__bar"><span data-du-bar></span></div>
+    <small data-du-status aria-live="polite"></small>
+  </div>
+  <p class="du__error" data-du-error role="alert" hidden></p>
+  <small class="du__hint">{% if spec.kind == 'pdf' %}PDF{% else %}JPG, PNG, WebP, GIF, AVIF ou HEIC{% endif %}, {{ spec.max_mb }} Mo maximum. Envoyé directement à Cloudinary dès la sélection.</small>
+</div>

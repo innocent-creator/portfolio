@@ -42,6 +42,8 @@ MIDDLEWARE = [
     # Avant SecurityMiddleware : une seule redirection 301 vers https://<domaine>.
     'core.middleware.CanonicalDomainMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    # Envoi de plus de 4 Mo : erreur 413 lisible, avant la limite brute de Vercel (4,5 Mo).
+    'core.middleware.RequestTooLargeMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',

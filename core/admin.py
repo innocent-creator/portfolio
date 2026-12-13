@@ -3,23 +3,27 @@ from django.template.loader import render_to_string
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from modeltranslation.admin import TranslationAdmin as BaseTranslationAdmin, TranslationTabularInline
+from .direct_upload import DirectUploadAdminMixin
 from .models import (
     SERVICE_DESCRIPTION_MAX, SiteConfig, Skill, Project, ProjectImage, Service, Testimonial, ContactMessage, MethodStep,
     BudgetRange, CVDownload,
 )
 
 
-class TranslationAdmin(BaseTranslationAdmin):
-    """Champs traduits : onglets FR / EN (admin/js/translation-tabs.js), sans CDN externe."""
+class TranslationAdmin(DirectUploadAdminMixin, BaseTranslationAdmin):
+    """Champs traduits : onglets FR / EN (admin/js/translation-tabs.js), sans CDN externe.
+    Champs fichier : envoi direct vers Cloudinary (core/direct_upload.py)."""
 
     class Media:
-        js = ('admin/js/translation-tabs.js',)
-        css = {'all': ('admin/css/translation-tabs.css',)}
+        # direct-upload.js aussi sans champ fichier : il bloque tout envoi de plus de 4 Mo.
+        js = ('admin/js/translation-tabs.js', 'admin/js/direct-upload.js')
+        css = {'all': ('admin/css/translation-tabs.css', 'admin/css/direct-upload.css')}
 
 
 # ── SiteConfig ────────────────────────────────────────────────────────
 @admin.register(SiteConfig)
 class SiteConfigAdmin(TranslationAdmin):
+    direct_upload_previews = ('photo_preview',)  # l'aperçu est dans le widget
     fieldsets = (
         ('Identité', {
             'fields': ('nom_complet', 'nom_court', 'titre', 'photo', 'photo_preview', 'photo_alt'),
@@ -153,7 +157,7 @@ class SkillAdmin(admin.ModelAdmin):
 
 
 # ── Project ───────────────────────────────────────────────────────────
-class ProjectImageInline(TranslationTabularInline):
+class ProjectImageInline(DirectUploadAdminMixin, TranslationTabularInline):
     model = ProjectImage
     extra = 1
     fields = ('image', 'alt', 'legende', 'ordre')
@@ -162,6 +166,7 @@ class ProjectImageInline(TranslationTabularInline):
 @admin.register(Project)
 class ProjectAdmin(TranslationAdmin):
     inlines         = [ProjectImageInline]
+    direct_upload_previews = ('image_preview',)  # l'aperçu est dans le widget
     list_display    = ('image_thumb', 'titre', 'stack_tags', 'page_link', 'en_vedette', 'visible', 'ordre', 'date_creation')
     list_editable   = ('visible', 'en_vedette', 'ordre')
     list_filter     = ('visible', 'en_vedette')
