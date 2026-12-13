@@ -24,8 +24,15 @@
         {% if form.errors %}<p class="form-status__msg form-status__msg--error">{% translate "Merci de corriger les champs indiqués." %}</p>{% endif %}
       </div>
 
+      {% with sujet=form.sujet.value %}
+      <p class="form-subject"{% if not sujet %} hidden{% endif %} data-subject>
+        {% translate "Sujet :" %} <strong data-subject-label>{{ sujet|default:"" }}</strong>
+        <button type="button" class="form-subject__clear" data-subject-clear aria-label="{% translate 'Retirer le sujet' %}">×</button>
+      </p>
+      {% endwith %}
       {% for field in form %}
-        {% if field.name == 'website' %}
+        {% if field.is_hidden %}{{ field }}
+        {% elif field.name == 'website' %}
         <div class="hp" aria-hidden="true"><label for="{{ field.id_for_label }}">Website</label>{{ field }}</div>
         {% else %}
         <div class="field{% if field.errors %} field--error{% endif %}">

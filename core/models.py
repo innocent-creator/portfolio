@@ -50,10 +50,31 @@ class SiteConfig(models.Model):
 
     # ── Sections ──
     apropos_surtitre = models.CharField('À propos — surtitre', max_length=60, blank=True)
-    apropos_titre = models.CharField('À propos — titre', max_length=200, blank=True,
-                                     help_text='*mot* = italique. Le texte vient du champ « bio » (une ligne vide = nouveau paragraphe).')
-    services_titre = models.CharField('Services — titre', max_length=200, blank=True)
+    apropos_titre = models.CharField('À propos — titre, ligne 1', max_length=200, blank=True,
+                                     help_text='Ex. « Du code, oui. » *mot* = italique. '
+                                               'Le texte de présentation vient du champ « bio ».')
+    apropos_titre_ligne2 = models.CharField('À propos — titre, ligne 2', max_length=200, blank=True,
+                                            help_text='Ex. « Mais surtout des *résultats*. » '
+                                                      'Le mot entre astérisques passe en italique bleu.')
+    apropos_legende_annees = models.CharField('Carte Expérience — légende', max_length=120, blank=True,
+                                              help_text='Sous le nombre d’années. Ex. « ans à livrer des projets '
+                                                        'web en production ». Vide = libellé « années » des statistiques.')
+    dispo_titre = models.CharField('Carte Disponibilité — titre (disponible)', max_length=120, blank=True,
+                                   help_text='Ex. « Prêt pour votre prochain projet. »')
+    dispo_bouton = models.CharField('Carte Disponibilité — bouton (disponible)', max_length=60, blank=True,
+                                    help_text='Mène au formulaire de contact. Ex. « Réserver un appel → »')
+    indispo_titre = models.CharField('Carte Disponibilité — titre (complet)', max_length=120, blank=True,
+                                     help_text='Affiché quand « Disponible » est décoché. Ex. « Actuellement complet »')
+    indispo_bouton = models.CharField('Carte Disponibilité — bouton (complet)', max_length=60, blank=True,
+                                      help_text='Ex. « Me laisser un message »')
+    lieu_titre = models.CharField('Carte Localisation — titre', max_length=120, blank=True,
+                                  help_text='Ex. « Basé au Bénin, je travaille avec le monde »')
+    services_surtitre = models.CharField('Services — surtitre', max_length=60, blank=True)
+    services_titre = models.CharField('Services — titre', max_length=200, blank=True, help_text='*mot* = italique.')
     services_intro = models.CharField('Services — introduction', max_length=250, blank=True)
+    services_lien = models.CharField('Services — texte du lien des cartes', max_length=40, blank=True,
+                                     help_text='Ex. « En discuter → ». Mène au formulaire, sujet pré-rempli. '
+                                               'Vide = lien masqué.')
     projets_surtitre = models.CharField('Projets — surtitre', max_length=60, blank=True)
     projets_titre = models.CharField('Projets — titre', max_length=200, blank=True, help_text='*mot* = italique.')
     methode_titre = models.CharField('Méthode — titre', max_length=200, blank=True)
@@ -106,7 +127,9 @@ class Skill(models.Model):
     icone = models.CharField(max_length=100, blank=True, help_text='Classe CSS ou emoji')
     ordre = models.PositiveIntegerField(default=0)
     en_bandeau = models.BooleanField('Dans le bandeau', default=False)
-    stack_principale = models.BooleanField('Stack principale (hero)', default=False)
+    stack_principale = models.BooleanField('Stack principale', default=False,
+                                           help_text='Affichée dans le hero et dans la bande « Stack principale » '
+                                                     'de la section À propos, dans l’ordre ci-dessus.')
 
     class Meta:
         ordering = ['ordre', 'nom']
@@ -145,18 +168,28 @@ class Project(models.Model):
         return [s.strip() for s in self.stack.split(',') if s.strip()]
 
 
-SERVICE_DESCRIPTION_MAX = 120
+SERVICE_DESCRIPTION_MAX = 110
 
 
 class Service(models.Model):
-    titre = models.CharField(max_length=100)
+    # Chaque icône est un SVG en trait : core/templates/core/partials/icons/<valeur>.html
+    ICON_CHOICES = [
+        ('code', 'Code — développement web'),
+        ('api', 'API — back-end, connexions'),
+        ('chart', 'Graphique — dashboards, analytics'),
+        ('apps', 'Applications — outils métier'),
+        ('compass', 'Boussole — conseil, architecture'),
+        ('shield', 'Bouclier — maintenance, sécurité'),
+    ]
+
+    titre = models.CharField('Titre', max_length=100)
     # TextField : la limite est appliquée par le formulaire de l'admin, sans
     # contrainte en base (les descriptions plus longues existantes restent lisibles).
-    description = models.TextField(max_length=SERVICE_DESCRIPTION_MAX,
-                                   help_text=f'1 à 2 lignes max ({SERVICE_DESCRIPTION_MAX} caractères).')
-    icone = models.CharField(max_length=10, default='⚡', help_text='Emoji ou icone')
-    ordre = models.PositiveIntegerField(default=0)
-    visible = models.BooleanField(default=True)
+    description = models.TextField('Description courte', max_length=SERVICE_DESCRIPTION_MAX,
+                                   help_text=f'1 à 2 lignes sur la carte : {SERVICE_DESCRIPTION_MAX} caractères maximum.')
+    icone = models.CharField('Icône', max_length=10, choices=ICON_CHOICES, default='code')
+    ordre = models.PositiveIntegerField('Ordre', default=0)
+    visible = models.BooleanField('Publié', default=True)
 
     class Meta:
         ordering = ['ordre']
@@ -166,6 +199,10 @@ class Service(models.Model):
     def __str__(self):
         return self.titre
 
+    @property
+    def icon_template(self):
+        valides = {value for value, _label in self.ICON_CHOICES}
+        return f'core/partials/icons/{self.icone if self.icone in valides else "code"}.html'
 
 
 TESTIMONIAL_MAX = 260

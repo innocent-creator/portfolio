@@ -1,7 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _, pgettext_lazy
 
-from .models import BudgetRange, ContactMessage
+from .models import BudgetRange, ContactMessage, Service
 
 
 class ContactForm(forms.ModelForm):
@@ -15,13 +15,15 @@ class ContactForm(forms.ModelForm):
 
     class Meta:
         model = ContactMessage
-        fields = ('nom', 'email', 'budget', 'message')
+        fields = ('sujet', 'nom', 'email', 'budget', 'message')
         labels = {
             'nom': _('Nom'),
             'email': pgettext_lazy('formulaire de contact', 'Email'),
             'message': _('Votre projet'),
         }
         widgets = {
+            # Rempli par « En discuter » sur une carte Service, affiché au-dessus du formulaire.
+            'sujet': forms.HiddenInput(attrs={'data-subject-input': ''}),
             'nom': forms.TextInput(attrs={'autocomplete': 'name', 'maxlength': 100}),
             'email': forms.EmailInput(attrs={'autocomplete': 'email'}),
             'message': forms.Textarea(attrs={'rows': 4, 'minlength': 10}),
@@ -35,8 +37,13 @@ class ContactForm(forms.ModelForm):
         else:
             del self.fields['budget']
         for name, field in self.fields.items():
-            if name != 'website':
+            if name not in ('website', 'sujet'):
                 field.widget.attrs['aria-describedby'] = f'id_{name}-error'
+
+    def clean_sujet(self):
+        # Seuls les titres de services publiés sont acceptés ; le reste est ignoré.
+        sujet = (self.cleaned_data.get('sujet') or '').strip()
+        return sujet if Service.objects.filter(visible=True, titre=sujet).exists() else ''
 
     def clean_nom(self):
         return self.cleaned_data['nom'].strip()

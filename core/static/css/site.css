@@ -407,71 +407,159 @@ a:hover { color: var(--accent-hover); } /* #1d4ed8 : AA sur tout le fond de page
 .marquee:hover .loop__track { animation-play-state: paused; }
 @media (max-width: 560px) { .marquee { --loop-gap: 20px; } }
 
-/* ---------- 8b. À propos ---------- */
-.about {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 64px; align-items: start;
+/* ---------- 8b. Cartes « verre », sur-titres, pastilles (À propos, Services) ---------- */
+.glass {
+  border: 1px solid rgba(255, 255, 255, .95);
+  border-radius: var(--radius-xl);
+  background: rgba(255, 255, 255, .72);
+  box-shadow: 0 20px 50px rgba(35, 42, 92, .07);
 }
-@media (max-width: 899px) { .about { grid-template-columns: minmax(0, 1fr); gap: 40px; } }
-.about__bio { margin-top: 28px; max-width: 26em; /* ≈ 52 caractères par ligne */ font-size: 18px; color: var(--text-body); }
-.about__bio p + p { margin-top: 16px; }
+/* Flou réservé aux grands écrans : sur mobile, 10 cartes floutées alourdissent le
+   défilement pour un gain invisible (le fond derrière est presque uni). */
+@media (min-width: 1024px) {
+  .glass { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+}
 
-.fact-card {
-  margin: 0; padding: 8px 28px;
-  border: 1px solid rgba(255, 255, 255, .9);
-  border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, .7);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+/* --accent sur le fond de page = 4,0:1 ; #1d4ed8 garde l'AA (≥ 4,8:1) pour ce petit texte. */
+.kicker {
+  margin-bottom: 16px;
+  font-family: var(--font-mono); font-size: 12.5px; line-height: 1.4;
+  letter-spacing: .18em; text-transform: uppercase;
+  color: var(--accent-hover);
 }
-.fact {
-  display: flex; justify-content: space-between; align-items: baseline; gap: 8px 24px;
-  padding: 18px 0;
-}
-.fact + .fact { border-top: 1px solid rgba(23, 25, 28, .08); }
-.fact dt { flex: none; font-size: 14px; color: var(--text-2); }
-.fact dd {
-  margin: 0; min-width: 0; text-align: right;
-  font-size: 15px; font-weight: 500; color: var(--ink);
-}
-.fact__dot {
-  display: inline-block; width: 8px; height: 8px; margin-right: 8px; vertical-align: 1px;
-  border-radius: 50%; background: var(--available);
-}
-.fact__dot--off { background: #a3a6af; }
-@media (max-width: 380px) { .fact { flex-wrap: wrap; } .fact dd { text-align: left; } }
 
-/* ---------- 9. Services ---------- */
-.service {
-  position: relative;
-  display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: 32px; align-items: start;
-  padding: 28px 40px 28px 0; /* place pour la flèche */
-  border-top: 1px solid var(--line-on-bg);
+.pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pill {
+  padding: 7px 14px; border-radius: var(--radius-pill);
+  background: var(--accent-tint); color: var(--accent-ink);
+  font-size: 14px; font-weight: 500; line-height: 1.3;
 }
-.service:last-child { border-bottom: 1px solid var(--line-on-bg); }
-/* Décalages mesurés à l'écran : le haut des chiffres et de la description
-   s'aligne sur le haut des capitales du titre (Instrument Serif 30px). */
-.service__num { padding-top: 1px; font-size: 14px; line-height: 1.2; color: var(--text-2); }
-.service__title {
+
+.icon { display: block; width: 24px; height: 24px; }
+.icon-tile {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 52px; height: 52px; border-radius: 16px;
+  background: var(--accent-tint); color: var(--accent);
+}
+
+.btn--light { background: var(--white); border-color: var(--white); color: var(--navy); }
+.btn--light:hover { background: var(--accent-tint); border-color: var(--accent-tint); color: var(--navy); }
+
+/* ---------- 8c. À propos : grille bento ---------- */
+.section--about { padding-bottom: 0; } /* l'espace vient du haut de Services */
+
+.bento {
+  display: grid; gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+}
+/* Entre 900 et 1187px, 3 colonnes laisseraient une carte seule : 2 colonnes. */
+@media (min-width: 900px) and (max-width: 1187px) {
+  .bento { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
+}
+
+.bento__intro {
+  grid-column: 1 / -1;
+  display: grid; gap: 24px 64px; align-items: end;
+  padding: clamp(28px, 4vw, 48px);
+}
+/* Côte à côte dès que le titre tient sur 2 lignes à côté du paragraphe. */
+@media (min-width: 1100px) {
+  .bento__intro { grid-template-columns: minmax(0, 1fr) minmax(0, 360px); column-gap: 48px; }
+}
+.bento__title {
   font-family: var(--font-serif); font-weight: 400;
-  font-size: 30px; line-height: 1.15; color: var(--ink);
-  transition: color .2s var(--ease);
+  font-size: clamp(42px, 5.4vw, 72px); line-height: 1.02; letter-spacing: -0.02em;
+  color: var(--ink);
 }
-.service__text { margin-top: -2px; font-size: 16px; line-height: 1.6; color: var(--text-2); }
-.service__arrow {
-  position: absolute; right: 0; top: 34px;
-  font-size: 20px; line-height: 1; color: var(--accent);
-  opacity: 0; transform: translateX(-8px);
-  transition: opacity .2s var(--ease), transform .2s var(--ease);
+.bento__title-line { display: block; }
+.bento__title em { font-style: italic; color: var(--accent); }
+.bento__text { max-width: 30em; font-size: 18px; line-height: 1.6; color: var(--text-body); }
+.bento__text p + p { margin-top: 14px; }
+
+.bento__card {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
+  min-height: 230px; min-width: 0;
+  padding: 28px;
+  border-radius: var(--radius-xl);
 }
-.service:hover .service__title { color: var(--accent); }
-.service:hover .service__arrow { opacity: 1; transform: none; }
-@media (max-width: 767px) {
-  .service { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-right: 0; }
-  .service__num { padding-top: 0; }
-  .service__text { padding-top: 4px; }
-  .service__arrow { display: none; }
+.bento__card--accent { background: var(--accent); color: var(--white); }
+.bento__card--navy { background: var(--navy); color: var(--white); }
+
+.bento__big {
+  font-family: var(--font-serif); font-size: 88px; line-height: .9; letter-spacing: -0.02em;
+}
+.bento__caption { max-width: 16em; font-size: 16px; line-height: 1.45; color: #ebf2ff; } /* #dbe8ff = 4,2:1 sur --accent, sous l’AA */
+
+.bento__counts { display: flex; gap: 24px; margin: auto 0 0; }
+.bento__count { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.bento__count-value { font-family: var(--font-serif); font-size: 64px; line-height: .95; color: var(--ink); }
+.bento__count-label { margin: 0; font-size: 15px; line-height: 1.35; color: var(--text-2); }
+
+.bento__card-title {
+  font-family: var(--font-serif); font-weight: 400;
+  font-size: 30px; line-height: 1.12; color: inherit;
+}
+.bento__cta { margin-top: 20px; }
+
+.status-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #34c77b;
+  box-shadow: 0 0 0 6px rgba(52, 199, 123, .18);
+}
+.status-dot--busy { background: #f59e0b; box-shadow: 0 0 0 6px rgba(245, 158, 11, .2); }
+
+.facts { margin: 0; }
+.facts__row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 4px 16px;
+  padding: 10px 0;
+}
+.facts__row + .facts__row { border-top: 1px solid rgba(23, 25, 28, .08); }
+.facts dt { flex: none; font-size: 14px; color: var(--text-2); }
+.facts dd { margin: 0; min-width: 0; text-align: right; font-size: 15px; font-weight: 500; color: var(--ink); }
+@media (max-width: 380px) { .facts__row { flex-wrap: wrap; } .facts dd { text-align: left; } }
+
+.bento__stack {
+  grid-column: 1 / -1;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;
+  padding: 22px 28px;
+}
+.bento__stack-title { font-size: 15px; font-weight: 500; color: var(--ink); }
+
+/* ---------- 9. Services : cartes ---------- */
+.section--services { padding-top: clamp(72px, 9vw, 112px); }
+.section--services .section-head__intro { max-width: 340px; }
+
+.service-grid {
+  display: grid; gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  margin: 0; padding: 0; list-style: none;
+}
+.service-card {
+  display: flex; flex-direction: column;
+  min-height: 300px; min-width: 0;
+  padding: 32px;
+  transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease);
+}
+.service-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(37, 99, 235, .25);
+  box-shadow: 0 28px 60px rgba(35, 42, 92, .13);
+}
+.service-card__top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 28px; }
+.service-card__num { font-family: var(--font-mono); font-size: 13px; color: var(--text-2); }
+.service-card__title {
+  font-family: var(--font-serif); font-weight: 400;
+  font-size: 30px; line-height: 1.12; color: var(--ink);
+}
+.service-card__text { margin-top: 12px; font-size: 16px; line-height: 1.55; color: var(--text-2); }
+.service-card__link {
+  margin-top: auto; padding-top: 24px; align-self: flex-start;
+  font-weight: 500; color: var(--accent); text-decoration: none;
+}
+.service-card__link:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: .2em; }
+@media (prefers-reduced-motion: reduce) {
+  .service-card { transition: none; }
+  .service-card:hover { transform: none; }
 }
 
 /* ---------- 10. Projects (dark) ---------- */
@@ -776,6 +864,20 @@ html:not(.js) .review { user-select: auto; }
 .form-status__msg--success { background: var(--card); color: var(--ink); }
 .form-status__msg--success::before { content: '✓ '; color: var(--available); font-weight: 600; }
 .form-status__msg--error { background: #fff6f4; color: #a3271a; }
+
+.form-subject {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 0 0 16px; padding: 8px 8px 8px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-tint); color: var(--accent-ink); font-size: 14px;
+}
+.form-subject[hidden] { display: none; }
+.form-subject strong { font-weight: 600; }
+.form-subject__clear {
+  margin-left: auto; width: 28px; height: 28px; border: 0; border-radius: 50%;
+  background: transparent; color: inherit; font-size: 18px; line-height: 1; cursor: pointer;
+}
+.form-subject__clear:hover { background: rgba(30, 64, 175, .1); }
 
 .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 

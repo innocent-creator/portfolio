@@ -36,17 +36,26 @@ SITE = {
     'hero_code': '@app.get("/orders")\nasync def list_orders():\n    return await repo.all()',
     'stack_titre': 'Stack principale',
     'apropos_surtitre': 'À propos',
-    'apropos_titre': 'Du code, oui. Mais surtout des *résultats*.',
+    'apropos_titre': 'Du code, oui.',
+    'apropos_titre_ligne2': 'Mais surtout des *résultats*.',
+    'apropos_legende_annees': 'ans à livrer des projets web en production',
+    'dispo_titre': 'Prêt pour votre prochain projet.',
+    'dispo_bouton': 'Réserver un appel →',
+    'indispo_titre': 'Actuellement complet',
+    'indispo_bouton': 'Me laisser un message',
+    'lieu_titre': 'Basé au Bénin, je travaille avec le monde',
     'bio': (
         "Je ne livre pas seulement des fonctionnalités : je cherche d'abord à comprendre votre problème "
         "métier, puis je construis l'outil le plus simple qui le résout vraiment.\n\n"
         "Plateformes e-commerce, API, tableaux de bord, outils internes : je conçois des solutions solides, "
         "rapides et faciles à faire évoluer, avec une expertise forte sur Django, FastAPI et React."
     ),
-    'localisation': 'Basé au Bénin · travail à distance',
+    'localisation': 'Cotonou, Bénin',
     'langues': 'Français · Anglais',
     'fuseau_horaire': 'GMT+1',
-    'services_titre': 'Ce que je fais pour vous',
+    'services_surtitre': 'Services',
+    'services_titre': 'Ce que je fais *pour vous*',
+    'services_lien': 'En discuter →',
     'services_intro': 'Six façons concrètes de faire avancer votre activité.',
     'projets_surtitre': 'Projets sélectionnés',
     'projets_titre': 'Des problèmes réels, *des solutions qui tournent.*',
@@ -79,13 +88,13 @@ SKILLS = [  # nom, catégorie, bandeau, stack principale
     ('Tailwind', 'frontend', True, False), ('Redis', 'database', False, False),
 ]
 
-SERVICES = [
-    ('Développement web sur mesure', 'Sites et applications pensés pour vos utilisateurs et vos objectifs.'),
-    ('API REST & microservices', 'Des back-ends rapides et sécurisés qui connectent vos outils.'),
-    ('Dashboards & analytics', 'Vos données transformées en décisions claires.'),
-    ('Applications métier', 'CRM, ERP, RH, gestion de stock adaptés à votre façon de travailler.'),
-    ('Conseil & architecture', "Les bons choix techniques avant d'écrire la première ligne."),
-    ('Maintenance & optimisation', 'Un produit qui reste rapide, à jour et fiable dans le temps.'),
+SERVICES = [  # titre, description, icône
+    ('Développement web sur mesure', 'Sites et applications pensés pour vos utilisateurs et vos objectifs.', 'code'),
+    ('API REST & microservices', 'Des back-ends rapides et sécurisés qui connectent vos outils.', 'api'),
+    ('Dashboards & analytics', 'Vos données transformées en décisions claires.', 'chart'),
+    ('Applications métier', 'CRM, ERP, RH, gestion de stock adaptés à votre façon de travailler.', 'apps'),
+    ('Conseil & architecture', "Les bons choix techniques avant d'écrire la première ligne.", 'compass'),
+    ('Maintenance & optimisation', 'Un produit qui reste rapide, à jour et fiable dans le temps.', 'shield'),
 ]
 
 PROJECTS = [  # titre, description, stack, vedette, extrait_code, étude de cas, démo, github
@@ -163,7 +172,9 @@ class Command(BaseCommand):
             Skill(nom=n, categorie=c, pourcentage=80, en_bandeau=b, stack_principale=s, ordre=i)
             for i, (n, c, b, s) in enumerate(SKILLS, 1)
         )
-        Service.objects.bulk_create(Service(titre=t, description=d, ordre=i) for i, (t, d) in enumerate(SERVICES, 1))
+        Service.objects.bulk_create(
+            Service(titre=t, description=d, icone=icon, ordre=i) for i, (t, d, icon) in enumerate(SERVICES, 1)
+        )
         for i, (titre, desc, stack, vedette, code, cas, demo, gh) in enumerate(PROJECTS, 1):
             Project.objects.create(
                 titre=titre, description=desc, stack=stack, en_vedette=vedette, extrait_code=code,

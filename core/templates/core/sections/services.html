@@ -1,20 +1,31 @@
+{% load i18n site_extras %}
 {% if services %}
-<section id="services" class="section"{% if config.services_titre %} aria-labelledby="services-title"{% endif %}>
+<section id="services" class="section section--services"{% if config.services_titre %} aria-labelledby="services-title"{% endif %}>
   <div class="container">
+    {% if config.services_surtitre or config.services_titre or config.services_intro %}
     <div class="section-head reveal">
-      {% if config.services_titre %}<h2 class="h2" id="services-title">{{ config.services_titre }}</h2>{% endif %}
+      <div>
+        {% if config.services_surtitre %}<p class="kicker">{{ config.services_surtitre }}</p>{% endif %}
+        {% if config.services_titre %}<h2 class="h2" id="services-title">{{ config.services_titre|emphasis }}</h2>{% endif %}
+      </div>
       {% if config.services_intro %}<p class="section-head__intro">{{ config.services_intro }}</p>{% endif %}
     </div>
-    <ol class="service-list" role="list">
+    {% endif %}
+    <ul class="service-grid reveal" role="list">
       {% for service in services %}
-      <li class="service reveal">
-        <span class="service__num">{{ forloop.counter|stringformat:"02d" }}</span>
-        <h3 class="service__title">{{ service.titre }}</h3>
-        {% if service.description %}<p class="service__text">{{ service.description }}</p>{% endif %}
-        <span class="service__arrow" aria-hidden="true">→</span>
+      <li class="glass service-card">
+        <div class="service-card__top">
+          <span class="icon-tile">{% include service.icon_template %}</span>
+          <span class="service-card__num" aria-hidden="true">{{ forloop.counter|stringformat:"02d" }}</span>
+        </div>
+        <h3 class="service-card__title">{{ service.titre }}</h3>
+        {% if service.description %}<p class="service-card__text">{{ service.description }}</p>{% endif %}
+        {% if config.services_lien %}
+        <a class="service-card__link" href="?service={{ service.titre|urlencode }}#contact" data-service="{{ service.titre }}">{{ config.services_lien }}<span class="visually-hidden"> : {{ service.titre }}</span></a>
+        {% endif %}
       </li>
       {% endfor %}
-    </ol>
+    </ul>
   </div>
 </section>
 {% endif %}

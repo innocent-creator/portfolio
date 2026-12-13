@@ -1,4 +1,5 @@
 from django.contrib import admin, messages
+from django.template.loader import render_to_string
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from .models import (
@@ -29,17 +30,34 @@ class SiteConfigAdmin(admin.ModelAdmin):
                 'projets_realises', 'label_projets',
                 'clients_satisfaits', 'label_clients',
             ),
-            'description': 'Une statistique s’affiche si son nombre est supérieur à 0 et son libellé rempli.',
+            'description': 'Utilisées dans le hero et dans les cartes Expérience et Réalisations de la section '
+                           'À propos. Une statistique s’affiche si son nombre est supérieur à 0 et son libellé rempli.',
         }),
-        ('À propos', {
-            'fields': ('apropos_surtitre', 'apropos_titre', 'bio', 'localisation', 'langues', 'fuseau_horaire'),
-            'description': 'Bio : laissez une ligne vide entre deux paragraphes. La fiche à droite reprend '
-                           'localisation, langues, disponibilité (section Hero), fuseau horaire, années '
-                           'd’expérience et compétences « stack principale ». Un champ vide masque sa ligne.',
+        ('À propos — introduction', {
+            'fields': ('apropos_surtitre', 'apropos_titre', 'apropos_titre_ligne2', 'bio'),
+            'description': 'Bio : laissez une ligne vide entre deux paragraphes. Un champ vide masque son élément ; '
+                           'sans titre ni bio, la carte d’introduction disparaît.',
+        }),
+        ('À propos — cartes', {
+            'fields': (
+                'apropos_legende_annees',
+                ('dispo_titre', 'dispo_bouton'),
+                ('indispo_titre', 'indispo_bouton'),
+                'lieu_titre', 'localisation', 'fuseau_horaire', 'langues',
+            ),
+            'description': 'Expérience : nombre d’années (section Statistiques) + légende. '
+                           'Réalisations : projets et clients (section Statistiques). '
+                           'Disponibilité : suit la case « Disponible » de la section Hero, les deux boutons mènent '
+                           'au formulaire de contact. Localisation : une ligne par valeur remplie. '
+                           'La bande « Stack principale » reprend les compétences cochées « Stack principale ». '
+                           'Une carte sans donnée est masquée.',
+        }),
+        ('Services', {
+            'fields': ('services_surtitre', 'services_titre', 'services_intro', 'services_lien'),
+            'description': 'Les cartes viennent du menu Services (publiés, dans l’ordre choisi).',
         }),
         ('Sections', {
-            'fields': ('services_titre', 'services_intro', 'projets_surtitre', 'projets_titre', 'methode_titre',
-                       'avis_surtitre', 'avis_titre'),
+            'fields': ('projets_surtitre', 'projets_titre', 'methode_titre', 'avis_surtitre', 'avis_titre'),
         }),
         ('Contact & réseaux', {
             'fields': (
@@ -160,9 +178,19 @@ class ProjectAdmin(admin.ModelAdmin):
 # ── Service ───────────────────────────────────────────────────────────
 @admin.register(Service)
 class ServiceAdmin(admin.ModelAdmin):
-    list_display  = ('icone', 'titre', 'description_longueur', 'visible', 'ordre')
-    list_editable = ('visible', 'ordre')
+    list_display  = ('icone_apercu', 'titre', 'icone', 'description_longueur', 'visible', 'ordre')
+    list_display_links = ('titre',)
+    list_editable = ('icone', 'visible', 'ordre')
     list_per_page = 20
+    fields = ('titre', 'icone', 'description', 'ordre', 'visible')
+
+    @admin.display(description='')
+    def icone_apercu(self, obj):
+        return format_html(
+            '<span style="display:inline-flex;width:36px;height:36px;align-items:center;justify-content:center;'
+            'border-radius:11px;background:#e8f0ff;color:#2563eb">{}</span>',
+            mark_safe(render_to_string(obj.icon_template)),
+        )
 
     @admin.display(description='Description')
     def description_longueur(self, obj):

@@ -105,15 +105,62 @@ class PublicSiteTests(TestCase):
         with self.assertRaises(ValidationError):
             t.full_clean()
 
-    def test_about_fact_card(self):
-        about = self.client.get('/').content.decode().split('id="about"')[1].split('</section>')[0]
-        for value in ('Basé au Bénin', 'Français · Anglais', 'Disponible', 'GMT+1', '3+ ans', 'Django · FastAPI'):
+    def _section(self, anchor, url='/'):
+        return self.client.get(url).content.decode().split(f'id="{anchor}"')[1].split('</section>')[0]
+
+    def test_about_bento_from_admin(self):
+        about = self._section('about')
+        self.assertIn('<span class="bento__title-line">Du code, oui.</span>', about)
+        self.assertIn('Mais surtout des <em>résultats</em>.', about)
+        for value in ('<p class="bento__big">3+</p>', 'ans à livrer des projets web en production',
+                      '20+', 'projets réalisés', '15+', 'Basé au Bénin, je travaille avec le monde',
+                      'Cotonou, Bénin', 'GMT+1', 'Français · Anglais', '<li class="pill">Django</li>'):
             self.assertIn(value, about)
-        self.assertNotIn('class="chip"', about)
-        SiteConfig.objects.update(fuseau_horaire='', disponible=False)
-        about = self.client.get('/').content.decode().split('id="about"')[1].split('</section>')[0]
-        self.assertNotIn('Fuseau horaire', about)
-        self.assertIn('Indisponible', about)
+        # Disponible : point vert, bouton vers le formulaire
+        self.assertIn('Prêt pour votre prochain projet.', about)
+        self.assertIn('href="#contact">Réserver un appel →</a>', about)
+        self.assertNotIn('status-dot--busy', about)
+
+    def test_about_unavailable_and_empty_data(self):
+        SiteConfig.objects.update(disponible=False, fuseau_horaire='', projets_realises=0, clients_satisfaits=0)
+        about = self._section('about')
+        self.assertIn('status-dot--busy', about)
+        self.assertIn('Actuellement complet', about)
+        self.assertIn('href="#contact">Me laisser un message</a>', about)
+        self.assertNotIn('Prêt pour votre prochain projet.', about)
+        self.assertNotIn('Fuseau', about)
+        self.assertNotIn('bento__counts', about)  # aucune réalisation : carte masquée
+        SiteConfig.objects.update(indispo_titre='')
+        self.assertNotIn('bento__card--navy', self._section('about'))
+
+    def test_services_cards(self):
+        from .models import Service
+        services = self._section('services')
+        self.assertIn('<p class="kicker">Services</p>', services)
+        self.assertIn('Ce que je fais <em>pour vous</em>', services)
+        self.assertEqual(services.count('class="glass service-card"'), 6)
+        self.assertIn('<span class="service-card__num" aria-hidden="true">06</span>', services)
+        self.assertEqual(services.count('<svg class="icon"'), 6)
+        self.assertIn('href="?service=API%20REST%20%26%20microservices#contact"', services)
+        Service.objects.filter(icone='api').update(icone='inconnue')  # valeur invalide → icône par défaut
+        self.assertEqual(self._section('services').count('<svg class="icon"'), 6)
+        SiteConfig.objects.update(services_lien='')
+        self.assertNotIn('service-card__link', self._section('services'))
+
+    def test_service_link_prefills_subject(self):
+        contact = self._section('contact', '/?service=Applications%20m%C3%A9tier')
+        self.assertIn('<strong data-subject-label>Applications métier</strong>', contact)
+        self.assertIn('name="sujet" value="Applications métier"', contact)
+        # Titre inconnu : ignoré
+        contact = self._section('contact', '/?service=Inconnu')
+        self.assertIn('class="form-subject" hidden', contact)
+        # Envoi : seul un service publié est enregistré comme sujet
+        data = {'nom': 'Ada', 'email': 'ada@example.com', 'message': 'Un projet de dashboard.',
+                'sujet': 'Dashboards & analytics'}
+        self.client.post('/contact/', data, HTTP_ACCEPT='application/json')
+        self.client.post('/contact/', {**data, 'sujet': '<b>spam</b>'}, HTTP_ACCEPT='application/json')
+        self.assertEqual(list(ContactMessage.objects.values_list('sujet', flat=True).order_by('pk')),
+                         ['Dashboards & analytics', ''])
 
     def test_admin_warns_on_long_service_description(self):
         from django.contrib.auth.models import User
@@ -122,7 +169,11 @@ class PublicSiteTests(TestCase):
         self.client.force_login(User.objects.create_superuser('admin', 'a@example.invalid', 'pw-test-123'))
         html = self.client.get('/admin/core/service/').content.decode()
         self.assertIn('Description trop longue', html)
-        self.assertIn('⚠ 130 / 120', html)
+        self.assertIn('⚠ 130 / 110', html)
+        self.assertIn('<svg class="icon"', html)  # aperçu de l'icône, non échappé
+        html = self.client.get(f'/admin/core/siteconfig/{SiteConfig.objects.get().pk}/change/').content.decode()
+        for field in ('apropos_titre_ligne2', 'dispo_titre', 'indispo_bouton', 'lieu_titre', 'services_lien'):
+            self.assertIn(f'name="{field}"', html)
 
     def test_logo_inline_in_menu_and_footer(self):
         html = self.client.get('/').content.decode()

@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.http import require_POST
 
 from .forms import ContactForm
@@ -16,8 +16,10 @@ logger = logging.getLogger(__name__)
 
 
 # ── Email de notification ─────────────────────────────────────────────
-def _build_email_bodies(nom, email, budget, message):
+def _build_email_bodies(nom, email, budget, message, sujet=''):
     rows = [('Nom', nom), ('Email', email)]
+    if sujet:
+        rows.append(('Sujet', sujet))
     if budget:
         rows.append(('Budget', budget))
 
@@ -59,7 +61,7 @@ def _send_contact_email(msg, recipient):
     api_key = getattr(settings, 'RESEND_API_KEY', '')
     if not api_key or not recipient:
         return
-    text_body, html_body = _build_email_bodies(msg.nom, msg.email, msg.budget, msg.message)
+    text_body, html_body = _build_email_bodies(msg.nom, msg.email, msg.budget, msg.message, msg.sujet)
     http_requests.post(
         'https://api.resend.com/emails',
         headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'},
@@ -79,6 +81,32 @@ def _send_contact_email(msg, recipient):
 def get_site_config():
     config, _created = SiteConfig.objects.get_or_create(pk=1)
     return config
+
+
+def _about_cards(config):
+    """Données des cartes « À propos » : une valeur vide masque sa ligne ou sa carte."""
+    counts = [
+        (n, label) for n, label in (
+            (config.projets_realises, config.label_projets),
+            (config.clients_satisfaits, config.label_clients),
+        ) if n and label
+    ]
+    if config.disponible:
+        availability = {'titre': config.dispo_titre, 'bouton': config.dispo_bouton}
+    else:
+        availability = {'titre': config.indispo_titre, 'bouton': config.indispo_bouton}
+    place = [
+        (label, value) for label, value in (
+            (gettext_lazy('Localisation'), config.localisation),
+            (gettext_lazy('Fuseau'), config.fuseau_horaire),
+            (gettext_lazy('Langues'), config.langues),
+        ) if value
+    ]
+    return {
+        'about_counts': counts,
+        'about_availability': availability if availability['titre'] else None,
+        'about_place': place,
+    }
 
 
 def _page_context(form=None):
@@ -106,6 +134,7 @@ def _page_context(form=None):
     return {
         'config': config,
         'stats': stats,
+        **_about_cards(config),
         'marquee_skills': [s for s in skills if s.en_bandeau],
         'stack_skills': [s for s in skills if s.stack_principale],
         'services': Service.objects.filter(visible=True),
@@ -123,7 +152,12 @@ def _page_context(form=None):
 
 
 def index(request):
-    return render(request, 'core/index.html', _page_context())
+    # « En discuter » sur une carte Service : ?service=<titre> pré-remplit le sujet.
+    service = request.GET.get('service', '').strip()
+    form = None
+    if service and Service.objects.filter(visible=True, titre=service).exists():
+        form = ContactForm(initial={'sujet': service})
+    return render(request, 'core/index.html', _page_context(form))
 
 
 def _wants_json(request):

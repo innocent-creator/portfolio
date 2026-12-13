@@ -114,7 +114,33 @@
 
   /* ---------- Formulaire de contact ---------- */
   const form = document.querySelector('[data-contact-form]');
-  if (!form || !window.fetch) return;
+  if (!form) return;
+
+  /* Sujet pré-rempli par « En discuter » (cartes Services). Sans JS, le lien
+     ?service=…#contact recharge la page et le serveur remplit le même champ. */
+  const subject = form.querySelector('[data-subject]');
+  const subjectInput = form.querySelector('[data-subject-input]');
+  const setSubject = (title) => {
+    if (!subject || !subjectInput) return;
+    subjectInput.value = title;
+    subject.querySelector('[data-subject-label]').textContent = title;
+    subject.hidden = !title;
+  };
+  document.querySelectorAll('[data-service]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      if (!subject) return;
+      event.preventDefault();
+      setSubject(link.dataset.service);
+      const contact = document.getElementById('contact');
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      contact.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+      history.replaceState(null, '', '#contact');
+      form.querySelector('input:not([type="hidden"]), textarea')?.focus({ preventScroll: true });
+    });
+  });
+  form.querySelector('[data-subject-clear]')?.addEventListener('click', () => setSubject(''));
+
+  if (!window.fetch) return;
 
   const status = form.querySelector('[data-form-status]');
   const button = form.querySelector('button[type="submit"]');
@@ -152,6 +178,7 @@
 
       if (data.success) {
         form.reset();
+        setSubject('');
         showStatus(data.message, 'success');
       } else {
         showStatus(data.error, 'error');

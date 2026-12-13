@@ -1,21 +1,72 @@
 {% load i18n site_extras %}
-{% if config.bio or config.apropos_titre %}
-<section id="about" class="section container about"{% if config.apropos_titre or config.apropos_surtitre %} aria-labelledby="about-title"{% endif %}>
-  <div class="about__main reveal">
-    {% if config.apropos_surtitre and config.apropos_titre %}<p class="eyebrow">{{ config.apropos_surtitre }}</p>{% endif %}
-    {% if config.apropos_titre %}<h2 class="h2" id="about-title">{{ config.apropos_titre|emphasis }}</h2>
-    {% elif config.apropos_surtitre %}<h2 class="h2" id="about-title">{{ config.apropos_surtitre }}</h2>{% endif %}
-    {% if config.bio %}<div class="about__bio">{{ config.bio|linebreaks }}</div>{% endif %}
-  </div>
+{# Grille bento : chaque carte vient de l'admin ; une donnée vide masque sa carte. #}
+{% with titre=config.apropos_titre titre2=config.apropos_titre_ligne2 %}
+{% if titre or titre2 or config.bio or config.annees_experience or about_counts or about_availability or about_place or stack_skills %}
+<section id="about" class="section section--about container"{% if titre or titre2 %} aria-labelledby="about-title"{% endif %}>
+  <div class="bento">
+    {% if titre or titre2 or config.bio %}
+    <div class="glass bento__intro reveal">
+      <div class="bento__intro-head">
+        {% if config.apropos_surtitre %}<p class="kicker">{{ config.apropos_surtitre }}</p>{% endif %}
+        {% if titre or titre2 %}
+        <h2 class="bento__title" id="about-title">
+          {% if titre %}<span class="bento__title-line">{{ titre|emphasis }}</span>{% endif %}
+          {% if titre2 %}<span class="bento__title-line">{{ titre2|emphasis }}</span>{% endif %}
+        </h2>
+        {% endif %}
+      </div>
+      {% if config.bio %}<div class="bento__text">{{ config.bio|linebreaks }}</div>{% endif %}
+    </div>
+    {% endif %}
 
-  {# Fiche : chaque ligne vient de l'admin ; une valeur vide masque la ligne. #}
-  <dl class="fact-card reveal">
-    {% if config.localisation %}<div class="fact"><dt>{% translate "Localisation" %}</dt><dd>{{ config.localisation }}</dd></div>{% endif %}
-    {% if config.langues %}<div class="fact"><dt>{% translate "Langues" %}</dt><dd>{{ config.langues }}</dd></div>{% endif %}
-    <div class="fact"><dt>{% translate "Disponibilité" %}</dt><dd><span class="fact__dot{% if not config.disponible %} fact__dot--off{% endif %}" aria-hidden="true"></span>{% if config.disponible %}{% translate "Disponible" %}{% else %}{% translate "Indisponible" %}{% endif %}</dd></div>
-    {% if config.fuseau_horaire %}<div class="fact"><dt>{% translate "Fuseau horaire" %}</dt><dd>{{ config.fuseau_horaire }}</dd></div>{% endif %}
-    {% if config.annees_experience %}<div class="fact"><dt>{% translate "Expérience" %}</dt><dd>{% blocktranslate with n=config.annees_experience %}{{ n }}+ ans{% endblocktranslate %}</dd></div>{% endif %}
-    {% if stack_skills %}<div class="fact"><dt>{% translate "Stack" %}</dt><dd>{% for skill in stack_skills %}{{ skill.nom }}{% if not forloop.last %} · {% endif %}{% endfor %}</dd></div>{% endif %}
-  </dl>
+    {% if config.annees_experience %}
+    <div class="bento__card bento__card--accent reveal">
+      <p class="bento__big">{{ config.annees_experience }}+</p>
+      {% firstof config.apropos_legende_annees config.label_annees as legende %}
+      {% if legende %}<p class="bento__caption">{{ legende }}</p>{% endif %}
+    </div>
+    {% endif %}
+
+    {% if about_counts %}
+    <div class="glass bento__card reveal">
+      <dl class="bento__counts">
+        {% for number, label in about_counts %}
+        <div class="bento__count"><dt class="bento__count-value">{{ number }}+</dt><dd class="bento__count-label">{{ label }}</dd></div>
+        {% endfor %}
+      </dl>
+    </div>
+    {% endif %}
+
+    {% if about_availability %}
+    <div class="bento__card bento__card--navy reveal">
+      <span class="status-dot{% if not config.disponible %} status-dot--busy{% endif %}" aria-hidden="true"></span>
+      <div>
+        <h3 class="bento__card-title">{{ about_availability.titre }}</h3>
+        {% if about_availability.bouton %}<a class="btn btn--light btn--sm bento__cta" href="#contact">{{ about_availability.bouton }}</a>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if about_place %}
+    <div class="glass bento__card reveal">
+      {% if config.lieu_titre %}<h3 class="bento__card-title">{{ config.lieu_titre }}</h3>{% endif %}
+      <dl class="facts">
+        {% for label, value in about_place %}
+        <div class="facts__row"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+        {% endfor %}
+      </dl>
+    </div>
+    {% endif %}
+
+    {% if stack_skills %}
+    <div class="glass bento__stack reveal">
+      {% if config.stack_titre %}<p class="bento__stack-title">{{ config.stack_titre }}</p>{% endif %}
+      <ul class="pills" role="list">
+        {% for skill in stack_skills %}<li class="pill">{{ skill.nom }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
 </section>
 {% endif %}
+{% endwith %}
