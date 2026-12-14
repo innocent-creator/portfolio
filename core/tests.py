@@ -365,6 +365,17 @@ class SeoTests(TestCase):
         self.assertEqual(response.content.decode(),
                          'User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: http://testserver/sitemap.xml\n')
 
+    def test_share_image_is_jpeg(self):
+        from types import SimpleNamespace
+        from .seo import og_image, image_mime
+        img = SimpleNamespace(url='https://res.cloudinary.com/demo/image/upload/v1/media/og.png')
+        url = og_image(None, SimpleNamespace(og_image=None), img, fmt='f_jpg')
+        self.assertEqual(url, 'https://res.cloudinary.com/demo/image/upload/'
+                              'w_1200,h_630,c_fill,g_auto,f_jpg,q_auto/v1/media/og.png')
+        self.assertEqual(image_mime(url), 'image/jpeg')
+        self.assertEqual(image_mime('http://testserver/static/img/og-image.png'), 'image/png')
+        self.assertIn('<meta property="og:image:type" content="image/png">', self.client.get('/').content.decode())
+
     @override_settings(SITE_DOMAIN='exemple.dev', SITE_URL='https://exemple.dev', ALLOWED_HOSTS=['*'])
     def test_canonical_domain_everywhere(self):
         html = self.client.get('/', HTTP_HOST='exemple.dev').content.decode()
