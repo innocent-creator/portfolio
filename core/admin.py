@@ -90,7 +90,7 @@ class SiteConfigAdmin(TranslationAdmin):
             'description': 'L’année du copyright est ajoutée automatiquement.',
         }),
         ('SEO', {
-            'fields': ('meta_titre', 'meta_description', 'og_image', 'seo_ville', 'seo_pays'),
+            'fields': ('meta_titre', 'meta_description', 'og_image_fr', 'og_image_en', 'seo_ville', 'seo_pays'),
             'description': 'Titre et description de la page d’accueil dans Google et lors d’un partage '
                            '(LinkedIn, WhatsApp, X…). Ville et pays alimentent les données structurées '
                            '(fiche « Person » et « ProfessionalService »). Les liens GitHub, LinkedIn, Malt… '

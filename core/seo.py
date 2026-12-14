@@ -44,11 +44,12 @@ def default_title(config):
 
 
 def og_image(request, config, image=None, fmt='f_auto'):
-    """Image de partage 1200×630 : image donnée, sinon celle de l'admin, sinon l'image par défaut.
+    """Image de partage 1200×630 : image donnée, sinon celle de l'admin dans la langue active
+    (anglais vide → français), sinon l'image par défaut.
 
     fmt='f_jpg' pour og:image / twitter:image : certains robots de partage ne lisent pas le WebP/AVIF de f_auto.
     """
-    image = image or config.og_image
+    image = image or config.og_image_for(translation.get_language())
     url = ''
     if image:
         try:
