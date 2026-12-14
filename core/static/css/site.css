@@ -413,9 +413,6 @@ a:hover { color: var(--accent-hover); } /* #1d4ed8 : AA sur tout le fond de page
 .hero__text { flex: 999 1 520px; min-width: 0; }
 .hero__lead { margin-top: 28px; }
 .hero__ctas { margin-top: 36px; }
-.hero__cv { margin-top: 16px; font-size: 15px; }
-.link-cv { color: var(--accent); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.link-cv:hover { text-decoration-thickness: 2px; }
 
 .stats { display: flex; flex-wrap: wrap; gap: 24px 40px; margin-top: 48px; }
 .stat { display: flex; flex-direction: column; gap: 4px; }

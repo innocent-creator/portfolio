@@ -578,12 +578,14 @@ class CVTests(TestCase):
         self.config.save()
         html = self.client.get('/fr/').content.decode()
         links = self._cv_links(html)
-        self.assertEqual(len(links), 4)  # menu, hero, carte Disponibilité, footer
+        self.assertEqual(len(links), 3)  # menu, carte Disponibilité, footer (plus dans le hero)
         for link in links:
             self.assertIn('download="CV-Innocent-ATCHA-FR.pdf"', link)
             self.assertIn('aria-label="Télécharger le CV d\'Innocent ATCHA (PDF, 245 Ko)"', link)
         self.assertIn('btn--cv', links[0])
-        self.assertIn('Télécharger mon CV (PDF, 245 Ko)', html)
+        self.assertNotIn('/fr/cv/', html.split('hero__ctas')[1].split('class="stats')[0])  # rien entre boutons et chiffres
+        self.assertNotIn('hero__cv', html)
+        self.assertIn('Télécharger mon CV <span class="site-footer__meta">(PDF, 245 Ko)</span>', html)
         self.assertIn('Mon CV', html.split('id="about"')[1])
         # Aussi sur les pages projet (menu et footer).
         project = next(p for p in Project.objects.filter(visible=True) if p.has_page)
@@ -801,9 +803,10 @@ class I18nTests(TestCase):
         self.config.save()
         en = self.client.get('/en/').content.decode()
         self.assertIn('href="/en/cv/"', en)
-        self.assertIn('Download my résumé (PDF, 240 KB)', en)
+        self.assertIn('Download my résumé <span class="site-footer__meta">(PDF, 240 KB)</span>', en)
         self.assertIn('aria-label="Download Innocent ATCHA’s résumé (PDF, 240 KB)"', en)
-        self.assertIn('Télécharger mon CV (PDF, 240 Ko)', self.client.get('/fr/').content.decode())
+        self.assertIn('Télécharger mon CV <span class="site-footer__meta">(PDF, 240 Ko)</span>',
+                      self.client.get('/fr/').content.decode())
         r = self.client.get('/en/cv/')  # pas de version anglaise : la française
         self.assertEqual(r['Content-Disposition'], 'attachment; filename="CV-Innocent-ATCHA-FR.pdf"')
         self.client.cookies['django_language'] = 'en'
