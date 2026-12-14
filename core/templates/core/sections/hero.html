@@ -18,6 +18,9 @@
       {% endif %}
     </div>
     {% endif %}
+    {% if cv %}
+    <p class="hero__cv"><a class="link-cv" {% include "core/partials/cv_link_attrs.html" %}>{% translate "Télécharger mon CV" %} (PDF{% if cv.size %}, {{ cv.size }}{% endif %}) <span aria-hidden="true">↓</span></a></p>
+    {% endif %}
 
     {% if stats %}
     <dl class="stats">

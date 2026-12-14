@@ -1,13 +1,31 @@
-"""/sitemap.xml : la page d'accueil et chaque projet qui a sa propre page."""
+"""/sitemap.xml : la page d'accueil, le CV (s'il est chargé) et chaque projet qui a sa propre page."""
 from django.conf import settings
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 
-from .models import Project
+from .models import Project, SiteConfig
 
 
 class _CanonicalSitemap(Sitemap):
-    """URL sur le domaine principal (SITE_DOMAIN) dès qu'il est défini."""
+    """URL sur le domaine principal (SITE_DOMAIN) dès qu'il est défini.
+
+    Chaque page est listée en français et en anglais (/fr/…, /en/…), avec ses versions
+    alternatives (xhtml:link hreflang) et x-default = la version française.
+    """
+    i18n = True
+    alternates = True
+    x_default = True
+
+    def _urls(self, page, protocol, domain):
+        # Django retire le préfixe de langue de x-default (« / ») ; ici le français a son
+        # préfixe (prefix_default_language=True) : x-default = la version /fr/, comme dans <head>.
+        urls = super()._urls(page, protocol, domain)
+        for url in urls:
+            french = next((a['location'] for a in url.get('alternates', []) if a['lang_code'] == settings.LANGUAGE_CODE), None)
+            for alternate in url.get('alternates', []):
+                if alternate['lang_code'] == 'x-default' and french:
+                    alternate['location'] = french
+        return urls
 
     @property
     def protocol(self):
@@ -43,4 +61,19 @@ class ProjectSitemap(_CanonicalSitemap):
         return project.date_maj
 
 
-SITEMAPS = {'home': HomeSitemap, 'projects': ProjectSitemap}
+class CVSitemap(_CanonicalSitemap):
+    changefreq = 'monthly'
+    priority = 0.6
+
+    def items(self):
+        config = SiteConfig.objects.first()
+        return [config] if config and config.cv_fr else []
+
+    def location(self, config):
+        return reverse('cv')
+
+    def lastmod(self, config):
+        return config.cv_updated_at
+
+
+SITEMAPS = {'home': HomeSitemap, 'cv': CVSitemap, 'projects': ProjectSitemap}

@@ -19,7 +19,7 @@
         </ul>
       </nav>
 
-      {% if config.email or config.github or config.linkedin or config.whatsapp %}
+      {% if config.email or config.github or config.linkedin or config.whatsapp or cv %}
       <div class="site-footer__col">
         <h2 class="site-footer__heading">{% translate "Contact" %}</h2>
         <ul class="site-footer__list" role="list">
@@ -27,6 +27,7 @@
           {% if config.github %}<li><a href="{{ config.github }}" target="_blank" rel="noopener me">GitHub</a></li>{% endif %}
           {% if config.linkedin %}<li><a href="{{ config.linkedin }}" target="_blank" rel="noopener me">LinkedIn</a></li>{% endif %}
           {% if config.whatsapp %}<li><a href="{{ config.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a></li>{% endif %}
+          {% if cv %}<li><a {% include "core/partials/cv_link_attrs.html" %}>{% translate "Télécharger mon CV" %}{% if cv.size %} <span class="site-footer__meta">(PDF, {{ cv.size }})</span>{% endif %}</a></li>{% endif %}
         </ul>
       </div>
       {% endif %}

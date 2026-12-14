@@ -203,4 +203,11 @@
       button.textContent = buttonLabel;
     }
   });
+
+  /* Sélecteur de langue : même page, même ancre (#services…) dans l'autre langue. */
+  document.querySelectorAll('[data-lang-link]').forEach((link) => {
+    link.addEventListener('click', () => {
+      if (location.hash) link.hash = location.hash;
+    });
+  });
 })();

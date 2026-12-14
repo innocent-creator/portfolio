@@ -103,6 +103,42 @@ Aller sur `/admin/` pour :
 - **Testimonials** : valider et afficher les témoignages
 - **ContactMessage** : lire les messages reçus
 
+### Fichiers (photos, images, CV)
+
+Sur Vercel, une requête ne peut pas dépasser 4,5 Mo. Les fichiers de l'admin partent donc
+**directement du navigateur vers Cloudinary**, dès leur sélection (barre de progression) ;
+le formulaire n'envoie ensuite qu'un jeton texte (`core/direct_upload.py`,
+`core/static/admin/js/direct-upload.js`).
+
+- Limites : CV en PDF, 5 Mo ; images JPG, PNG, WebP, GIF, AVIF ou HEIC, 8 Mo (stockées
+  en 2560 px maximum, `q_auto`). Vérifiées dans le navigateur, puis par le serveur, qui relit
+  le fichier chez Cloudinary et supprime un fichier refusé.
+- L'API secret de Cloudinary reste sur le serveur : il signe chaque envoi (vue réservée à
+  l'équipe, `/admin/direct-upload/sign/`).
+- Sans identifiants Cloudinary (développement local), l'admin garde le champ fichier
+  classique. Un envoi de plus de 4 Mo vers le serveur reçoit une page d'erreur claire (413).
+
+## Site bilingue (FR / EN)
+
+- Adresses : `/fr/…` et `/en/…` (`/en/projects/<slug>/` pour les projets). `/` redirige
+  selon le cookie `django_language` (dernier choix), puis la langue du navigateur.
+  L'admin, `/robots.txt` et `/sitemap.xml` restent sans préfixe ; l'admin est toujours en français.
+- **Textes fixes** (gabarits, formulaire, messages) : `locale/en/LC_MESSAGES/django.po`.
+  Après modification :
+  ```bash
+  python manage.py makemessages -l en --add-location=file -i ".venv/*" -i "staticfiles/*" -i "docs/*"
+  # traduire les msgstr vides, puis :
+  python manage.py compilemessages -l en -i .venv
+  ```
+  **Commitez `django.mo`** : gettext n'existe pas au build Vercel (`makemessages` et
+  `compilemessages` demandent les outils GNU gettext en local).
+- **Contenus de l'admin** : chaque texte a un onglet FR et un onglet EN. Anglais vide = la
+  version française s'affiche. Pour pré-remplir les champs anglais vides :
+  ```bash
+  python manage.py fill_english          # affiche les propositions, n'enregistre rien
+  python manage.py fill_english --apply  # enregistre (champs anglais vides uniquement)
+  ```
+
 ## Déploiement production
 
 ```bash

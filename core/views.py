@@ -1,20 +1,23 @@
 import logging
+import re
 from html import escape
+from urllib.parse import urlsplit
 
 import requests as http_requests
 from django.conf import settings
 from django.contrib import messages
-from django.http import Http404, HttpResponse, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.cache import cache_control
+from django.utils.formats import number_format
+from django.views.decorators.cache import cache_control, never_cache
 from django.views.decorators.http import require_GET
-from django.utils.translation import gettext as _, gettext_lazy
+from django.utils.translation import get_language, get_language_from_request, gettext as _, gettext_lazy
 from django.views.decorators.http import require_POST
 
 from . import seo
 from .forms import ContactForm
-from .models import MethodStep, Project, Service, SiteConfig, Skill, Testimonial
+from .models import CVDownload, MethodStep, Project, Service, SiteConfig, Skill, Testimonial, service_title_q
 
 logger = logging.getLogger(__name__)
 
@@ -125,7 +128,8 @@ def _page_context(form=None):
     testimonials_summary = None
     if len(testimonials) >= 3:
         moyenne = sum(t.note for t in testimonials) / len(testimonials)
-        testimonials_summary = {'count': len(testimonials), 'average': f'{moyenne:.1f}'.replace('.', ',')}
+        # 4,7 en français, 4.7 en anglais
+        testimonials_summary = {'count': len(testimonials), 'average': number_format(round(moyenne, 1), 1)}
 
     stats = [
         (n, label) for n, label in (
@@ -137,7 +141,8 @@ def _page_context(form=None):
 
     return {
         'config': config,
-        'home_url': '',  # préfixe des ancres du menu : '/' hors de la page d'accueil
+        'cv': config.cv_download(),  # langue active ; None = boutons « CV » masqués
+        'home_url': '',  # préfixe des ancres du menu : /fr/ ou /en/ hors de la page d'accueil
         'stats': stats,
         **_about_cards(config),
         'marquee_skills': [s for s in skills if s.en_bandeau],
@@ -158,7 +163,7 @@ def _page_context(form=None):
 
 def _home_seo(request, context):
     config = context['config']
-    meta = seo.page_meta(request, config, path='/')
+    meta = seo.page_meta(request, config, path=reverse('index'))
     meta['json_ld'] = seo.json_ld(seo.home_graph(request, config, context['stack_skills'] or context['marquee_skills'],
                                                  context['services']))
     return meta
@@ -168,7 +173,7 @@ def index(request):
     # « En discuter » sur une carte Service : ?service=<titre> pré-remplit le sujet.
     service = request.GET.get('service', '').strip()
     form = None
-    if service and Service.objects.filter(visible=True, titre=service).exists():
+    if service and Service.objects.filter(visible=True).filter(service_title_q(service)).exists():
         form = ContactForm(initial={'sujet': service})
     context = _page_context(form)
     context['seo'] = _home_seo(request, context)
@@ -193,10 +198,49 @@ def project_detail(request, slug):
         'captures': images,
         'previous_project': projects[i - 1] if i > 0 else None,
         'next_project': projects[i + 1] if i + 1 < len(projects) else None,
-        'home_url': '/',
+        'home_url': reverse('index'),
         'seo': meta,
     })
     return render(request, 'core/project_detail.html', context)
+
+
+def cv_redirect(request):
+    """Ancienne adresse /cv/ : vers /fr/cv/ ou /en/cv/ (cookie de langue, puis navigateur)."""
+    from django.utils import translation
+    lang = request.GET.get('lang') or get_language_from_request(request)
+    lang = lang if lang in ('fr', 'en') else 'fr'
+    with translation.override(lang):
+        return redirect(reverse('cv'))
+
+
+_BOTS = re.compile(r'bot|crawl|spider|slurp|preview|monitor|lighthouse', re.I)
+
+
+@require_GET
+@never_cache
+def cv(request):
+    """/fr/cv/ et /en/cv/ : redirige vers le PDF de la langue de l'adresse.
+
+    ?lang=fr|en force une langue ; sans version anglaise, la française est proposée.
+    Chaque téléchargement est compté (date, langue, page d'origine), sans donnée personnelle.
+    """
+    config = get_site_config()
+    lang = request.GET.get('lang', '')
+    found = config.cv_download(lang if lang in ('fr', 'en') else None)
+    if not found:
+        raise Http404
+    if request.method == 'GET' and not _BOTS.search(request.headers.get('User-Agent', '')):
+        referer = urlsplit(request.headers.get('Referer', ''))
+        CVDownload.objects.create(langue=found['lang'],
+                                  referent=f'{referer.netloc}{referer.path}'[:200] if referer.netloc else '')
+    url = found['file'].url
+    if '://res.cloudinary.com/' in url and '/upload/' in url:
+        # Cloudinary envoie le fichier en pièce jointe, sous ce nom (l'extension .pdf est ajoutée).
+        attachment = found['filename'].removesuffix('.pdf')
+        return redirect(url.replace('/upload/', f'/upload/fl_attachment:{attachment}/', 1))
+    # Développement hors ligne (fichier dans MEDIA_ROOT) : lecture seule, aucune écriture.
+    return FileResponse(found['file'].open('rb'), as_attachment=True, filename=found['filename'],
+                        content_type='application/pdf')
 
 
 @require_GET
@@ -243,11 +287,12 @@ def contact(request):
     if _wants_json(request):
         return JsonResponse({'success': True, 'message': success_text})
     messages.success(request, success_text)
-    return redirect('/#contact')
+    return redirect(reverse('index') + '#contact')
 
 
 def custom_404(request, exception):
     config = get_site_config()
-    meta = seo.page_meta(request, config, title=f'{_("Page introuvable")} — {config.nom_complet}')
+    title = _('Page introuvable')
+    meta = seo.page_meta(request, config, title=f'{title} — {config.nom_complet}')
     meta['noindex'] = True
     return render(request, 'core/404.html', {'config': config, 'seo': meta}, status=404)

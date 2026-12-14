@@ -1,0 +1,18 @@
+/* Onglets FR / EN des champs traduits (voir translation-tabs.js). */
+.mt-tabs { display: inline-flex; margin-left: .5rem; vertical-align: middle; }
+.mt-tabs .btn { padding: .05rem .45rem; font-size: .72rem; line-height: 1.4; font-weight: 600; }
+.mt-tab--empty { position: relative; }
+.mt-tab--empty::after {
+  content: ''; position: absolute; top: -3px; right: -3px;
+  width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; border: 1px solid #fff;
+}
+.mt-cell[hidden], .form-group[hidden] { display: none !important; }
+.mt-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem;
+  margin-bottom: 1rem; padding: .6rem .9rem;
+  border-radius: .5rem; background: rgba(37, 99, 235, .06);
+}
+.mt-toolbar__label { font-weight: 600; }
+.mt-toolbar__hint { color: #6c757d; font-size: .875rem; }
+/* Inline des captures : colonnes « [fr] » / « [en] » côte à côte, libellés plus lisibles. */
+.tabular .mt { min-width: 10rem; }

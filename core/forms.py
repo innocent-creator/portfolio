@@ -1,7 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _, pgettext_lazy
 
-from .models import BudgetRange, ContactMessage, Service
+from .models import BudgetRange, ContactMessage, Service, service_title_q
 
 
 class ContactForm(forms.ModelForm):
@@ -43,7 +43,7 @@ class ContactForm(forms.ModelForm):
     def clean_sujet(self):
         # Seuls les titres de services publiés sont acceptés ; le reste est ignoré.
         sujet = (self.cleaned_data.get('sujet') or '').strip()
-        return sujet if Service.objects.filter(visible=True, titre=sujet).exists() else ''
+        return sujet if sujet and Service.objects.filter(visible=True).filter(service_title_q(sujet)).exists() else ''
 
     def clean_nom(self):
         return self.cleaned_data['nom'].strip()

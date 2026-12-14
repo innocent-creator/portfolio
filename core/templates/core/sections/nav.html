@@ -1,7 +1,14 @@
-{% load i18n %}
+{% load i18n site_extras %}
 <header class="site-header">
   <div class="container site-header__inner">
     {% include "core/partials/logo.html" %}
+
+    {% comment %}Sélecteur FR | EN, toujours visible : entre le logo et le burger sur mobile, en fin de
+    menu sur ordinateur. Même page dans l'autre langue ; site.js y ajoute l'ancre courante au clic.{% endcomment %}
+    {% language_links as langs %}
+    <nav class="lang-switch" aria-label="{% translate 'Langue' %}">
+      {% for l in langs %}<a href="{{ l.url }}" hreflang="{{ l.code }}" lang="{{ l.code }}" data-lang-link{% if l.active %} aria-current="true"{% endif %}>{{ l.code|upper }}<span class="visually-hidden"> — {{ l.name }}</span></a>{% endfor %}
+    </nav>
 
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-menu">
       <span class="nav-toggle__bars" aria-hidden="true"></span>
@@ -19,8 +26,7 @@
         </ul>
       </nav>
       <div class="site-menu__actions">
-        {# Sélecteur de langue : visuel pour l'instant, deviendra un vrai lien avec l'i18n. #}
-        <span class="lang-switch"><span aria-current="true">FR</span> / <span class="lang-switch__off" title="{% translate 'Bientôt disponible' %}">EN</span></span>
+        {% if cv %}<a {% include "core/partials/cv_link_attrs.html" %} class="btn btn--outline btn--sm btn--cv">{% include "core/partials/icons/download.html" %}{% translate "CV" %}</a>{% endif %}
         {% if config.cta_nav %}<a href="{{ home_url }}#contact" class="btn btn--solid btn--sm">{{ config.cta_nav }}</a>{% endif %}
       </div>
     </div>

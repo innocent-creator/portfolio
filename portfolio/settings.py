@@ -17,10 +17,10 @@ SITE_DOMAIN = config('SITE_DOMAIN', default='').strip().lower().removeprefix('ww
 SITE_URL = f'https://{SITE_DOMAIN}' if SITE_DOMAIN else ''
 if SITE_DOMAIN and '*' not in ALLOWED_HOSTS:
     ALLOWED_HOSTS += [SITE_DOMAIN, f'www.{SITE_DOMAIN}', '.vercel.app']
-# Langues publiées (balises hreflang dès qu'il y en a plusieurs), ex. SEO_LANGUAGES=fr,en
-SEO_LANGUAGES = config('SEO_LANGUAGES', default='fr', cast=Csv())
 
 INSTALLED_APPS = [
+    # Avant django.contrib.admin : champs traduits (titre_fr / titre_en) en onglets dans l'admin.
+    'modeltranslation',
     'jazzmin',
     'django.contrib.admin',
     'django.contrib.auth',
@@ -42,9 +42,15 @@ MIDDLEWARE = [
     # Avant SecurityMiddleware : une seule redirection 301 vers https://<domaine>.
     'core.middleware.CanonicalDomainMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    # Envoi de plus de 4 Mo : erreur 413 lisible, avant la limite brute de Vercel (4,5 Mo).
+    'core.middleware.RequestTooLargeMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    # Langue lue dans l'URL (/fr/, /en/) ; « / » redirige selon le cookie puis Accept-Language.
+    'django.middleware.locale.LocaleMiddleware',
+    'core.middleware.RememberLanguageMiddleware',
+    'core.middleware.AdminInFrenchMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -93,7 +99,19 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
-LANGUAGE_CODE = 'fr-fr'
+# ── Langues ──────────────────────────────────────────────────────────
+# Site public sous /fr/ et /en/ (i18n_patterns) ; l'admin, /sitemap.xml et /robots.txt
+# restent sans préfixe. Textes fixes : locale/en/LC_MESSAGES/django.po, compilé en .mo
+# (versionné : gettext n'existe pas au build Vercel). Contenus de l'admin : champs _fr / _en
+# (django-modeltranslation, voir core/translation.py).
+LANGUAGE_CODE = 'fr'
+LANGUAGES = [('fr', 'Français'), ('en', 'English')]
+LOCALE_PATHS = [BASE_DIR / 'locale']
+LANGUAGE_COOKIE_AGE = 365 * 24 * 3600
+LANGUAGE_COOKIE_SAMESITE = 'Lax'
+MODELTRANSLATION_DEFAULT_LANGUAGE = 'fr'
+# Champ anglais vide : la version française s'affiche.
+MODELTRANSLATION_FALLBACK_LANGUAGES = ('fr',)
 TIME_ZONE = 'Africa/Porto-Novo'
 USE_I18N = True
 USE_TZ = True
@@ -105,30 +123,49 @@ STATICFILES_DIRS = []  # core/static/ est trouvé automatiquement via AppDirecto
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-# Cloudinary : python-decouple lit .env sans l'exporter dans os.environ, or
-# django-cloudinary-storage ne regarde que CLOUDINARY_STORAGE ou os.environ.
-# On construit donc le dictionnaire explicitement (marche en local et sur Vercel).
-CLOUDINARY_STORAGE = {
-    'CLOUD_NAME': config('CLOUDINARY_CLOUD_NAME', default=''),
-    'API_KEY': config('CLOUDINARY_API_KEY', default=''),
-    'API_SECRET': config('CLOUDINARY_API_SECRET', default=''),
-}
+# ── Fichiers envoyés (médias) : Cloudinary ───────────────────────────
+# Identifiants lus dans l'environnement (jamais dans le code) : CLOUDINARY_URL
+# (cloudinary://<api_key>:<api_secret>@<cloud_name>) ou les 3 variables séparées.
+# python-decouple lit aussi .env sans l'exporter dans os.environ : on passe donc les
+# identifiants à django-cloudinary-storage par CLOUDINARY_STORAGE.
+def _cloudinary_credentials():
+    from urllib.parse import unquote, urlsplit
+    url = config('CLOUDINARY_URL', default='').strip()
+    if url:
+        parts = urlsplit(url)
+        return {'CLOUD_NAME': parts.hostname or '', 'API_KEY': unquote(parts.username or ''),
+                'API_SECRET': unquote(parts.password or '')}
+    return {
+        'CLOUD_NAME': config('CLOUDINARY_CLOUD_NAME', default=''),
+        'API_KEY': config('CLOUDINARY_API_KEY', default=''),
+        'API_SECRET': config('CLOUDINARY_API_SECRET', default=''),
+    }
+
+
+CLOUDINARY_STORAGE = _cloudinary_credentials()
 USE_CLOUDINARY = all(CLOUDINARY_STORAGE.values())
+# En production (DEBUG=False), le disque est en lecture seule (Vercel) : les médias vont
+# TOUJOURS sur Cloudinary, jamais sur le disque, même si les identifiants manquent.
+# Dans ce cas l'envoi échoue avec une erreur Cloudinary explicite, et
+# « manage.py check --deploy » le signale (core.E001).
+MEDIA_ON_CLOUDINARY = USE_CLOUDINARY or not DEBUG
 
 STORAGES = {
+    # Images (photo, image de partage, projets, captures, avis).
     'default': {
-        # Sans identifiants Cloudinary (dev hors ligne, tests) : fichiers dans MEDIA_ROOT.
-        'BACKEND': (
-            'cloudinary_storage.storage.MediaCloudinaryStorage' if USE_CLOUDINARY
-            else 'django.core.files.storage.FileSystemStorage'
-        ),
+        'BACKEND': ('cloudinary_storage.storage.MediaCloudinaryStorage' if MEDIA_ON_CLOUDINARY
+                    else 'django.core.files.storage.FileSystemStorage'),  # dev hors ligne : MEDIA_ROOT
     },
+    # Autres fichiers (CV en PDF, SVG, ICO…) : type « raw » chez Cloudinary.
+    'raw': {
+        'BACKEND': ('core.storage.RawCloudinaryStorage' if MEDIA_ON_CLOUDINARY
+                    else 'django.core.files.storage.FileSystemStorage'),
+    },
+    # Fichiers statiques : déjà rassemblés dans staticfiles/ (versionné) et servis par WhiteNoise.
     'staticfiles': {
         'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
     },
 }
-# Shim pour django-cloudinary-storage qui accède à STATICFILES_STORAGE (supprimé en Django 5)
-STATICFILES_STORAGE = STORAGES['staticfiles']['BACKEND']
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

@@ -23,13 +23,13 @@
           <p class="review__stars" role="img" aria-label="{% blocktranslate with note=t.note %}Note : {{ note }} sur 5{% endblocktranslate %}">
             {% for i in "12345" %}<svg class="review__star{% if forloop.counter > t.note %} review__star--off{% endif %}" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8z"/></svg>{% endfor %}
           </p>
-          <blockquote class="review__text">«&nbsp;{{ t.texte }}&nbsp;»</blockquote>
+          <blockquote class="review__text">{% blocktranslate with texte=t.texte context "citation d'un avis, guillemets de la langue" %}«&nbsp;{{ texte }}&nbsp;»{% endblocktranslate %}</blockquote>
           <figcaption class="review__author">
             {% if t.photo %}<img class="review__avatar" src="{% img_src t.photo 96 %}" alt="" width="44" height="44" loading="lazy" decoding="async">
             {% else %}<span class="review__avatar review__avatar--initial" aria-hidden="true">{{ t.initiale }}</span>{% endif %}
             <span class="review__who">
               <span class="review__name-line"><span class="review__name">{{ t.nom_client }}</span>{% if t.poste or t.entreprise %}<span class="review__role"> · {{ t.poste }}{% if t.poste and t.entreprise %}, {% endif %}{% if t.entreprise %}{% if t.company_url %}<a href="{{ t.company_url }}" target="_blank" rel="noopener">{{ t.entreprise }}</a>{% else %}{{ t.entreprise }}{% endif %}{% endif %}</span>{% endif %}</span>
-              <span class="review__meta">{% if t.date %}<time datetime="{{ t.date|date:'Y-m-d' }}">{{ t.date|date_fr }}</time>{% endif %}{% if t.is_loyal_client %}<span class="review__badge">{% translate "Client fidèle" %}</span>{% endif %}</span>
+              <span class="review__meta">{% if t.date %}<time datetime="{{ t.date|date:'Y-m-d' }}">{{ t.date|date_long }}</time>{% endif %}{% if t.is_loyal_client %}<span class="review__badge">{% translate "Client fidèle" %}</span>{% endif %}</span>
             </span>
           </figcaption>
         </figure>
