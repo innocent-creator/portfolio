@@ -832,8 +832,8 @@ class I18nTests(TestCase):
         self.config.save()
         en = self.client.get('/en/').content.decode()
         self.assertIn('href="/en/cv/"', en)
-        self.assertIn('Download my résumé <span class="site-footer__meta">(PDF, 240 KB)</span>', en)
-        self.assertIn('aria-label="Download Innocent ATCHA’s résumé (PDF, 240 KB)"', en)
+        self.assertIn('Download my resume <span class="site-footer__meta">(PDF, 240 KB)</span>', en)
+        self.assertIn('aria-label="Download Innocent ATCHA’s resume (PDF, 240 KB)"', en)
         self.assertIn('Télécharger mon CV <span class="site-footer__meta">(PDF, 240 Ko)</span>',
                       self.client.get('/fr/').content.decode())
         r = self.client.get('/en/cv/')  # pas de version anglaise : la française

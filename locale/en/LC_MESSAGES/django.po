@@ -77,7 +77,7 @@ msgstr "Skip to content"
 #: core/templates/core/partials/cv_link_attrs.html
 #, python-format
 msgid "Télécharger le CV d'%(nom)s"
-msgstr "Download %(nom)s’s résumé"
+msgstr "Download %(nom)s’s resume"
 
 #: core/templates/core/partials/logo.html
 msgid "accueil"
@@ -143,7 +143,7 @@ msgstr "Next project"
 
 #: core/templates/core/sections/about.html
 msgid "Mon CV"
-msgstr "My résumé"
+msgstr "My resume"
 
 #: core/templates/core/sections/contact.html core/views.py
 msgid "Merci de corriger les champs indiqués."
@@ -200,7 +200,7 @@ msgstr "Contact"
 #: core/templates/core/sections/footer.html
 #: core/templates/core/sections/hero.html
 msgid "Télécharger mon CV"
-msgstr "Download my résumé"
+msgstr "Download my resume"
 
 #: core/templates/core/sections/footer.html
 msgid "Retour en haut"
@@ -220,7 +220,7 @@ msgstr "Language"
 
 #: core/templates/core/sections/nav.html
 msgid "CV"
-msgstr "Résumé"
+msgstr "Resume"
 
 #: core/templates/core/sections/project_card.html
 msgid "Projet vedette"
