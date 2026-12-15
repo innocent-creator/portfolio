@@ -33,7 +33,7 @@
       {% if config.photo %}
       <img class="hero__photo"
            src="{% img_src config.photo 880 %}"
-           {% img_srcset config.photo "440,660,880,1100" as photo_srcset %}{% if photo_srcset %}srcset="{{ photo_srcset }}" sizes="(min-width: 1024px) 440px, 90vw"{% endif %}
+           {% img_srcset config.photo "440,660,880,1100" as photo_srcset %}{% if photo_srcset %}srcset="{{ photo_srcset }}" sizes="(min-width: 900px) 400px, min(420px, 90vw)"{% endif %}
            alt="{% firstof config.photo_alt config.nom_complet %}" width="440" height="550" fetchpriority="high">
       {% else %}
       <div class="hero__photo hero__photo--empty" aria-hidden="true">{{ config.nom_complet|first }}</div>
