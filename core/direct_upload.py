@@ -39,7 +39,8 @@ NETWORK_TIMEOUT = 8  # secondes, pour chaque appel à Cloudinary depuis le serve
 # Champs concernés : « app.modèle.champ » → type. Les CV sont des PDF (Cloudinary « raw »).
 FIELDS = {
     'core.siteconfig.photo': 'image',
-    'core.siteconfig.og_image': 'image',
+    'core.siteconfig.og_image_fr': 'image',
+    'core.siteconfig.og_image_en': 'image',
     'core.siteconfig.cv_fr': 'pdf',
     'core.siteconfig.cv_en': 'pdf',
     'core.project.image': 'image',

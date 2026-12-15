@@ -158,13 +158,23 @@ class SiteConfig(models.Model):
                                         validators=[MaxLengthValidator(SEO_DESCRIPTION_MAX)],
                                         help_text=f'Texte sous le titre dans Google : {SEO_DESCRIPTION_MAX} caractères max. '
                                                   'Vide = phrase d’accroche.')
-    og_image = models.ImageField('Image de partage (Open Graph)', upload_to='seo/', blank=True, null=True,
-                                 help_text='Recadrée automatiquement en 1200×630 (Cloudinary). '
-                                           'Vide = image par défaut (logo + nom).')
+    og_image_fr = models.ImageField('Image de partage (Open Graph) — français', upload_to='seo/',
+                                    blank=True, null=True,
+                                    help_text='Pages /fr/. Recadrée automatiquement en 1200×630 (Cloudinary). '
+                                              'Vide = image par défaut (logo + nom).')
+    og_image_en = models.ImageField('Image de partage (Open Graph) — anglais', upload_to='seo/',
+                                    blank=True, null=True,
+                                    help_text='Pages /en/. Vide = image française.')
     seo_ville = models.CharField('Ville (données structurées)', max_length=80, blank=True,
                                  help_text='Pour Google : ex. « Cotonou ». Vide = pays seul.')
     seo_pays = models.CharField('Pays (code ISO)', max_length=2, default='BJ',
                                 help_text='Code à 2 lettres : BJ = Bénin.')
+
+    def og_image_for(self, lang):
+        """Image de partage d'une langue ; l'anglaise vide → la française (None si aucune)."""
+        if lang == 'en' and self.og_image_en:
+            return self.og_image_en
+        return self.og_image_fr or None
 
     class Meta:
         verbose_name = 'Configuration du site'

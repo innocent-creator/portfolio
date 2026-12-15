@@ -371,6 +371,35 @@ class SeoTests(TestCase):
         self.assertEqual(response.content.decode(),
                          'User-agent: *\nAllow: /\nDisallow: /admin/\n\nSitemap: http://testserver/sitemap.xml\n')
 
+    def test_share_image_is_jpeg(self):
+        from types import SimpleNamespace
+        from .seo import image_mime, og_image
+        img = SimpleNamespace(url='https://res.cloudinary.com/demo/image/upload/v1/media/og.png')
+        url = og_image(None, SiteConfig(), img, fmt='f_jpg')
+        self.assertEqual(url, 'https://res.cloudinary.com/demo/image/upload/'
+                              'w_1200,h_630,c_fill,g_auto,f_jpg,q_auto/v1/media/og.png')
+        self.assertEqual(image_mime(url), 'image/jpeg')
+        self.assertEqual(image_mime('http://testserver/static/img/og-image.png'), 'image/png')
+        self.assertIn('<meta property="og:image:type" content="image/png">', self.client.get('/fr/').content.decode())
+
+    def test_share_image_per_language(self):
+        from unittest import mock
+        from django.db.models.fields.files import ImageFieldFile
+        cld = 'https://res.cloudinary.com/demo/image/upload/'
+        with mock.patch.object(ImageFieldFile, 'url', property(lambda f: cld + 'v1/media/' + f.name)):
+            SiteConfig.objects.update(og_image_fr='seo/fr.png')
+            fr = self.client.get('/fr/').content.decode()
+            en = self.client.get('/en/').content.decode()
+            self.assertIn(f'<meta property="og:image" content="{cld}w_1200,h_630,c_fill,g_auto,f_jpg,q_auto/v1/media/seo/fr.png">', fr)
+            self.assertIn('<meta property="og:image:type" content="image/jpeg">', fr)
+            self.assertIn('f_jpg,q_auto/v1/media/seo/fr.png', en)  # anglais vide → image française
+            self.assertIn('name="twitter:image" content="' + cld + 'w_1200,h_630,c_fill,g_auto,f_jpg', en)
+            SiteConfig.objects.update(og_image_en='seo/en.png')
+            en = self.client.get('/en/').content.decode()
+            self.assertIn('f_jpg,q_auto/v1/media/seo/en.png', en)
+            self.assertNotIn('seo/fr.png', en)
+            self.assertIn('seo/fr.png', self.client.get('/fr/').content.decode())
+
     @override_settings(SITE_DOMAIN='exemple.dev', SITE_URL='https://exemple.dev', ALLOWED_HOSTS=['*'])
     def test_canonical_domain_everywhere(self):
         html = self.client.get('/fr/', HTTP_HOST='exemple.dev').content.decode()
@@ -622,7 +651,7 @@ class CVTests(TestCase):
         self.client.login(username='admin', password='x')
         url = '/admin/core/siteconfig/1/change/'
         form = self.client.get(url).context['adminform'].form
-        data = {k: v for k, v in form.initial.items() if v is not None and k not in ('photo', 'og_image', 'cv_fr', 'cv_en')}
+        data = {k: v for k, v in form.initial.items() if v is not None and k not in ('photo', 'og_image_fr', 'og_image_en', 'cv_fr', 'cv_en')}
         data.update({k: ('on' if v else '') for k, v in data.items() if isinstance(v, bool)})
         data = {k: v for k, v in data.items() if v != ''}
         refused = self.client.post(url, {**data, 'cv_fr': SimpleUploadedFile_('cv.txt', b'texte')})
@@ -1037,7 +1066,7 @@ class DirectUploadTests(TestCase):
     def test_admin_form_has_no_file_input_and_is_not_multipart(self):
         html = self.client.get('/admin/core/siteconfig/1/change/').content.decode()
         self.assertNotIn('enctype="multipart/form-data"', html)
-        self.assertEqual(html.count('class="du" data-du'), 4)  # photo, CV FR, CV EN, image de partage
+        self.assertEqual(html.count('class="du" data-du'), 5)  # photo, CV FR, CV EN, image de partage FR, EN
         import re
         for tag in re.findall(r'<input[^>]*type="file"[^>]*>', html):
             self.assertNotIn('name=', tag)  # le fichier ne part jamais avec le formulaire
@@ -1051,9 +1080,12 @@ class DirectUploadTests(TestCase):
         data['cv_en'] = self._token('core.siteconfig.cv_en', 'media/cv/cv-en_22222222.pdf', bytes=2 * MB)
         data['photo'] = self._token('core.siteconfig.photo', 'media/profile/moi_33333333',
                                     bytes=6 * MB, format='jpg', width=2400, height=2400)
+        data['og_image_en'] = self._token('core.siteconfig.og_image_en', 'media/seo/share-en_44444444',
+                                          bytes=1 * MB, format='png', width=1200, height=630)
         response = self.client.post('/admin/core/siteconfig/1/change/', data)
         self.assertEqual(response.status_code, 302, response.content.decode()[:3000])
         config = SiteConfig.objects.get(pk=1)
+        self.assertEqual(config.og_image_en.name, 'media/seo/share-en_44444444')
         self.assertEqual(config.cv_fr.name, 'media/cv/cv-fr_11111111.pdf')
         self.assertEqual(config.cv_en.name, 'media/cv/cv-en_22222222.pdf')
         self.assertEqual(config.photo.name, 'media/profile/moi_33333333')
