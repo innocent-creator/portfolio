@@ -35,7 +35,7 @@
     <figure class="project-page__cover">
       <img src="{% img_src project.image 1200 %}"
            {% img_srcset project.image "600,900,1200,1800" as cover_srcset %}{% if cover_srcset %}srcset="{{ cover_srcset }}" sizes="(min-width: 1248px) 1152px, calc(100vw - 48px)"{% endif %}
-           alt="{% firstof project.image_alt project.titre %}" width="1200" height="675" fetchpriority="high" decoding="async">
+           alt="{{ project.alt_text }}" width="1200" height="675" fetchpriority="high" decoding="async">
     </figure>
     {% endif %}
 
@@ -68,7 +68,7 @@
         <figure class="gallery__item">
           <img src="{% img_src capture.image 1100 %}"
                {% img_srcset capture.image "550,800,1100,1650" as cap_srcset %}{% if cap_srcset %}srcset="{{ cap_srcset }}" sizes="(min-width: 900px) 560px, calc(100vw - 48px)"{% endif %}
-               alt="{{ capture.alt }}" width="1100" height="{{ capture.ratio_height }}" loading="lazy" decoding="async">
+               alt="{{ capture.alt_text }}" width="1100" height="{{ capture.ratio_height }}" loading="lazy" decoding="async">
           {% if capture.legende %}<figcaption>{{ capture.legende }}</figcaption>{% endif %}
         </figure>
         {% endfor %}

@@ -1,18 +1,50 @@
+from django import forms
 from django.contrib import admin, messages
+from django.db import models as db_models
 from django.template.loader import render_to_string
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
+from django.utils.text import capfirst
 from modeltranslation.admin import TranslationAdmin as BaseTranslationAdmin, TranslationTabularInline
+
 from .direct_upload import DirectUploadAdminMixin
+from .links import https_url, whatsapp_url
 from .models import (
+    validate_https, validate_whatsapp,
     SERVICE_DESCRIPTION_MAX, SiteConfig, Skill, Project, ProjectImage, Service, Testimonial, ContactMessage, MethodStep,
     BudgetRange, CVDownload, LegalPage,
 )
 
 
+class LinkField(forms.CharField):
+    """Lien saisi librement (« linkedin.com/in/x », « http://… », numéro WhatsApp…) et normalisé
+    avant la validation du modèle (https://, https://wa.me/<chiffres>)."""
+
+    def __init__(self, *, normalize, **kwargs):
+        self.normalize = normalize
+        super().__init__(**kwargs)
+
+    def to_python(self, value):
+        return self.normalize(super().to_python(value))
+
+
 class TranslationAdmin(DirectUploadAdminMixin, BaseTranslationAdmin):
     """Champs traduits : onglets FR / EN (admin/js/translation-tabs.js), sans CDN externe.
-    Champs fichier : envoi direct vers Cloudinary (core/direct_upload.py)."""
+    Champs fichier : envoi direct vers Cloudinary (core/direct_upload.py).
+    Champs lien (https:// obligatoire) : normalisés à la saisie (LinkField)."""
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        if isinstance(db_field, db_models.URLField) and validate_https in db_field.validators:
+            whatsapp = validate_whatsapp in db_field.validators
+            return LinkField(
+                normalize=whatsapp_url if whatsapp else https_url,
+                required=not db_field.blank, max_length=db_field.max_length,
+                label=capfirst(db_field.verbose_name), help_text=db_field.help_text,
+                widget=forms.TextInput(attrs={
+                    'class': 'vURLField', 'inputmode': 'tel' if whatsapp else 'url',
+                    'autocomplete': 'off', 'spellcheck': 'false'}),
+            )
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
 
     class Media:
         # direct-upload.js aussi sans champ fichier : il bloque tout envoi de plus de 4 Mo.

@@ -127,7 +127,7 @@ ENGLISH = {
     'Mise en ligne, documentation et accompagnement après le lancement.': 'Go-live, documentation and support after launch.',
 
     # ── Avis ──
-    'Ce qu’ils en disent': 'What they say',
+    'Ce qu’ils en disent': 'What clients say',
     'Ce qu’en disent mes *clients*': 'What my *clients* say',
     'CEO, TechBenin Solutions': 'CEO, TechBenin Solutions',
     'Directrice Digitale, AfricaTech': 'Head of Digital, AfricaTech',

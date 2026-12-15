@@ -1273,10 +1273,13 @@ class SecurityHeadersTests(TestCase):
 class HttpsLinksTests(TestCase):
     def test_http_links_are_refused(self):
         from django.core.exceptions import ValidationError
-        config = SiteConfig.objects.create(whatsapp='http://wa.me/22900000000')
+        # Enregistré : http:// converti en https://. Non enregistré : refusé par la validation.
+        config = SiteConfig.objects.create(whatsapp='http://wa.me/22900000000', linkedin='http://linkedin.com/in/x')
+        self.assertEqual(SiteConfig.objects.values_list('linkedin', flat=True).get(), 'https://linkedin.com/in/x')
+        config.linkedin = 'http://linkedin.com/in/x'
         with self.assertRaises(ValidationError) as ctx:
             config.full_clean()
-        self.assertIn('whatsapp', ctx.exception.message_dict)
+        self.assertIn('linkedin', ctx.exception.message_dict)
         config.whatsapp = 'https://wa.me/22900000000'
         config.linkedin = 'https://linkedin.com/in/x'
         config.full_clean()
@@ -1429,3 +1432,98 @@ class CookieConsentTests(TestCase):
         html = Template('{% include "core/partials/consent.html" %}').render(Context({
             'consent_categories': ['analytics'], 'consent_max_age_days': 182, 'csp_nonce': 'n'}))
         self.assertEqual(self._executable_scripts(html), [])
+
+
+@override_settings(**TEST_SETTINGS)
+class ProductionAuditTests(TestCase):
+    """Audit de production : traductions, avatars, hreflang / JSON-LD, liens, textes alternatifs."""
+
+    def setUp(self):
+        call_command('seed_demo', verbosity=0)
+
+    def test_link_normalizers(self):
+        from .links import clean_alt, https_url, whatsapp_url
+        for raw in ('https://wa.me//+2290162731957', '+229 01 62 73 19 57', '00229 01 62 73 19 57',
+                    'wa.me/2290162731957', 'https://api.whatsapp.com/send?phone=2290162731957&text=Bonjour 2'):
+            self.assertEqual(whatsapp_url(raw), 'https://wa.me/2290162731957', raw)
+        for raw in ('linkedin.com/in/x', 'http://linkedin.com/in/x', '//linkedin.com/in/x', ' https://linkedin.com/in/x '):
+            self.assertEqual(https_url(raw), 'https://linkedin.com/in/x', raw)
+        self.assertEqual(https_url('javascript:alert(1)'), 'javascript:alert(1)')  # refusé ensuite par la validation
+        self.assertEqual(https_url(''), '')
+        self.assertEqual(clean_alt('Delivery App. '), 'Delivery App')
+        self.assertEqual(clean_alt('En cours…'), 'En cours…')
+        self.assertEqual(clean_alt('Suite...'), 'Suite...')
+
+    def test_links_normalized_on_save_and_on_read(self):
+        config = SiteConfig.objects.get()
+        config.linkedin, config.github, config.whatsapp = 'linkedin.com/in/x', 'http://github.com/x', '+229 01 62 73 19 57'
+        config.save()
+        row = SiteConfig.objects.values('linkedin', 'github', 'whatsapp').get()
+        self.assertEqual(row, {'linkedin': 'https://linkedin.com/in/x', 'github': 'https://github.com/x',
+                               'whatsapp': 'https://wa.me/2290162731957'})
+        # Valeur ancienne en base, jamais réenregistrée : corrigée à l'affichage.
+        SiteConfig.objects.update(whatsapp='https://wa.me//+2290162731957', linkedin='http://linkedin.com/in/x')
+        html = self.client.get('/fr/').content.decode()
+        self.assertIn('href="https://wa.me/2290162731957"', html)
+        self.assertIn('href="https://linkedin.com/in/x"', html)
+        self.assertNotIn('wa.me//', html)
+
+    def test_admin_accepts_loose_links(self):
+        from django.contrib import admin
+        from django.core.exceptions import ValidationError
+        model_admin = admin.site._registry[SiteConfig]
+        field = lambda name: model_admin.formfield_for_dbfield(SiteConfig._meta.get_field(name), request=None)
+        self.assertEqual(field('whatsapp').clean('+229 01 62 73 19 57'), 'https://wa.me/2290162731957')
+        self.assertEqual(field('linkedin').clean('linkedin.com/in/x'), 'https://linkedin.com/in/x')
+        config = SiteConfig.objects.get()
+        config.whatsapp = 'https://exemple.com'
+        with self.assertRaises(ValidationError):
+            config.full_clean()
+
+    def test_testimonial_avatars(self):
+        t = Testimonial.objects.filter(visible=True).first()
+        html = self.client.get('/fr/').content.decode()
+        self.assertIn(f'<span class="review__avatar review__avatar--initial" aria-hidden="true">{t.initiale}</span>', html)
+        Testimonial.objects.filter(pk=t.pk).update(photo='testimonials/fatou.jpg')
+        html = self.client.get('/fr/').content.decode()
+        avatar = html.split('class="review__avatar"')[1].split('>')[0]
+        self.assertIn(f'alt="{t.nom_client}"', avatar)
+
+    def test_project_alt_without_final_period(self):
+        p = Project.objects.filter(visible=True).exclude(image='').first() or Project.objects.filter(visible=True).first()
+        Project.objects.filter(pk=p.pk).update(image='projects/p.jpg', image_alt_fr='Capture du tableau de bord.')
+        self.assertEqual(Project.objects.get(pk=p.pk).alt_text, 'Capture du tableau de bord')
+        self.assertIn('alt="Capture du tableau de bord"', self.client.get('/fr/').content.decode())
+        p = Project.objects.get(pk=p.pk)
+        p.image_alt_en = 'Delivery App.'
+        p.save()
+        self.assertEqual(Project.objects.filter(pk=p.pk).values_list('image_alt_en', flat=True).get(), 'Delivery App')
+
+    def test_english_fields_filled_by_migration(self):
+        import importlib
+        from django.apps import apps
+        migration = importlib.import_module('core.migrations.0018_whatsapp_link_english_fill')
+        SiteConfig.objects.update(avis_surtitre_en='', titre_en='', whatsapp='https://wa.me//+2290162731957')
+        migration.fill_english_and_clean(apps, None)
+        row = SiteConfig.objects.values('avis_surtitre_en', 'titre_en', 'whatsapp').get()
+        self.assertEqual(row['avis_surtitre_en'], 'What clients say')
+        from .management.commands._english import ENGLISH
+        self.assertEqual(row['titre_en'], ENGLISH[SiteConfig.objects.values_list('titre_fr', flat=True).get()])
+        self.assertEqual(row['whatsapp'], 'https://wa.me/2290162731957')
+        html = self.client.get('/en/').content.decode()
+        self.assertIn('class="reviews__eyebrow">What clients say', html)
+        self.assertNotIn('Ce qu’ils en disent', html)
+        # Un champ anglais déjà rempli n'est jamais écrasé.
+        SiteConfig.objects.update(avis_surtitre_en='Testimonials')
+        migration.fill_english_and_clean(apps, None)
+        self.assertEqual(SiteConfig.objects.values_list('avis_surtitre_en', flat=True).get(), 'Testimonials')
+
+    def test_hreflang_and_structured_data_in_both_languages(self):
+        import json
+        for lang in ('fr', 'en'):
+            html = self.client.get(f'/{lang}/').content.decode()
+            for code in ('fr', 'en', 'x-default'):
+                self.assertIn(f'<link rel="alternate" hreflang="{code}" href=', html)
+            data = json.loads(html.split('<script type="application/ld+json">')[1].split('</script>')[0])
+            types = {node['@type'] for node in data['@graph']}
+            self.assertTrue({'Person', 'ProfessionalService'} <= types, lang)

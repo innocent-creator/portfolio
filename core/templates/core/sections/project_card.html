@@ -6,7 +6,7 @@
   <img class="project-card__media" loading="lazy" decoding="async"
        src="{% img_src project.image 1100 %}"
        {% img_srcset project.image "560,840,1100" as proj_srcset %}{% if proj_srcset %}srcset="{{ proj_srcset }}" sizes="(min-width: 1024px) 560px, 90vw"{% endif %}
-       alt="{% if not clone %}{% firstof project.image_alt project.titre %}{% endif %}" width="560" height="320">
+       alt="{% if not clone %}{{ project.alt_text }}{% endif %}" width="560" height="320">
   {% elif project.extrait_code %}
   <div class="project-card__media mock-code" aria-hidden="true">
     {% for line in project.extrait_code|code_lines %}<div class="code-line code-line--i{{ line.indent }}{% if line.muted %} code-line--muted{% endif %}">{{ line.text }}</div>{% endfor %}

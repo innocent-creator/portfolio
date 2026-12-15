@@ -25,7 +25,7 @@
           </p>
           <blockquote class="review__text">{% blocktranslate with texte=t.texte context "citation d'un avis, guillemets de la langue" %}«&nbsp;{{ texte }}&nbsp;»{% endblocktranslate %}</blockquote>
           <figcaption class="review__author">
-            {% if t.photo %}<img class="review__avatar" src="{% img_src t.photo 96 %}" alt="" width="44" height="44" loading="lazy" decoding="async">
+            {% if t.photo %}<img class="review__avatar" src="{% img_src t.photo 96 %}" alt="{{ t.nom_client }}" width="44" height="44" loading="lazy" decoding="async">
             {% else %}<span class="review__avatar review__avatar--initial" aria-hidden="true">{{ t.initiale }}</span>{% endif %}
             <span class="review__who">
               <span class="review__name-line"><span class="review__name">{{ t.nom_client }}</span>{% if t.poste or t.entreprise %}<span class="review__role"> · {{ t.poste }}{% if t.poste and t.entreprise %}, {% endif %}{% if t.entreprise %}{% if t.company_url %}<a href="{{ t.company_url }}" target="_blank" rel="noopener">{{ t.entreprise }}</a>{% else %}{{ t.entreprise }}{% endif %}{% endif %}</span>{% endif %}</span>

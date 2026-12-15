@@ -3,6 +3,7 @@ import unicodedata
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.signals import pre_save
 from django.utils import timezone
 from django.core.validators import MaxLengthValidator, MaxValueValidator, MinValueValidator
 from django.urls import reverse
@@ -10,6 +11,7 @@ from django.utils.text import slugify
 from django.utils.translation import get_language
 
 from .direct_upload import upload_meta
+from .links import clean_alt, https_url, whatsapp_url
 from .storage import get_raw_storage
 
 CV_MAX_MB = 5
@@ -20,6 +22,25 @@ def validate_https(url):
     """Liens externes (réseaux, WhatsApp, démos…) : https:// uniquement."""
     if url and not url.lower().startswith('https://'):
         raise ValidationError('Utilisez une adresse sécurisée, qui commence par https://.')
+
+
+def validate_whatsapp(url):
+    """Après normalisation (core/links.py), seul https://wa.me/<chiffres> est accepté."""
+    if url and not re.fullmatch(r'https://wa\.me/\d{6,15}', url):
+        raise ValidationError('Indiquez un numéro WhatsApp avec l’indicatif du pays, ex. +229 01 23 45 67 89.')
+
+
+def normalize_links(obj):
+    """Liens externes de l'objet (champs URL en https://) normalisés en place :
+    https:// forcé, WhatsApp réduit à https://wa.me/<chiffres>. Champs non chargés ignorés."""
+    for field in obj._meta.concrete_fields:
+        if not (isinstance(field, models.URLField) and validate_https in field.validators):
+            continue
+        value = obj.__dict__.get(field.attname)
+        if value is None:
+            continue
+        normalize = whatsapp_url if validate_whatsapp in field.validators else https_url
+        obj.__dict__[field.attname] = normalize(value)
 
 
 def validate_cv_pdf(file):
@@ -143,7 +164,9 @@ class SiteConfig(models.Model):
     avis_titre = models.CharField('Avis — titre', max_length=200, blank=True, help_text='*mot* = italique.')
     contact_titre = models.CharField('Contact — titre', max_length=200, blank=True, help_text='*mot* = italique.')
     contact_texte = models.CharField('Contact — texte', max_length=250, blank=True)
-    whatsapp = models.URLField('Lien WhatsApp', validators=[validate_https], blank=True, help_text='Ex. https://wa.me/229XXXXXXXX. Vide = masqué.')
+    whatsapp = models.URLField('WhatsApp', validators=[validate_https, validate_whatsapp], blank=True,
+                                help_text='Numéro avec l’indicatif du pays (ex. +229 01 23 45 67 89) ou lien wa.me : '
+                                          'transformé en https://wa.me/<chiffres>. Vide = masqué.')
     footer_accroche = models.CharField('Pied de page — phrase de positionnement', max_length=200, blank=True)
     footer_texte = models.CharField('Pied de page — ligne de copyright', max_length=200, blank=True,
                                     help_text='Affiché après « © année ». Ex. « Innocent ATCHA — Développeur fullstack, Bénin ». '
@@ -188,6 +211,13 @@ class SiteConfig(models.Model):
 
     def __str__(self):
         return self.nom_complet
+
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        # Liens déjà en base avant la normalisation (ex. « https://wa.me//+229… ») : corrigés à la lecture.
+        obj = super().from_db(db, field_names, values)
+        normalize_links(obj)
+        return obj
 
     def save(self, *args, **kwargs):
         if not self.pk and SiteConfig.objects.exists():
@@ -320,6 +350,11 @@ class Project(models.Model):
     def get_stack_list(self):
         return [s.strip() for s in self.stack.split(',') if s.strip()]
 
+    @property
+    def alt_text(self):
+        """Texte alternatif de l'image : saisi, sinon le titre ; jamais de point final."""
+        return clean_alt(self.image_alt or self.titre)
+
 
 class ProjectImage(models.Model):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='captures')
@@ -338,6 +373,10 @@ class ProjectImage(models.Model):
 
     def __str__(self):
         return self.alt
+
+    @property
+    def alt_text(self):
+        return clean_alt(self.alt)
 
     def save(self, *args, **kwargs):
         # Dimensions mémorisées pour width/height : pas de décalage de mise en page.
@@ -569,3 +608,19 @@ class LegalPage(models.Model):
 
     def get_absolute_url(self):
         return reverse(self.URL_NAMES[self.kind])
+
+
+_ALT_FIELDS = {'Project': 'image_alt', 'ProjectImage': 'alt'}
+
+
+def _normalize_before_save(sender, instance, **kwargs):
+    """Liens externes normalisés et textes alternatifs sans point final, quelle que soit la saisie."""
+    normalize_links(instance)
+    base = _ALT_FIELDS.get(sender.__name__)
+    for name in ((f'{base}_fr', f'{base}_en') if base else ()):
+        if instance.__dict__.get(name):
+            instance.__dict__[name] = clean_alt(instance.__dict__[name])
+
+
+for _model in (SiteConfig, Project, ProjectImage, Testimonial):
+    pre_save.connect(_normalize_before_save, sender=_model, dispatch_uid=f'normalize-{_model.__name__}')
