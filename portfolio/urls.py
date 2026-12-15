@@ -22,6 +22,7 @@ urlpatterns = [
     path('robots.txt', views.robots_txt, name='robots_txt'),
     path('sitemap.xml', cache_page(3600)(sitemap), {'sitemaps': SITEMAPS}, name='sitemap'),
     path('cv/', views.cv_redirect, name='cv_redirect'),
+    path('csp-report/', views.csp_report, name='csp_report'),
 ]
 
 urlpatterns += i18n_patterns(

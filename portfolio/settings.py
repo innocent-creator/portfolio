@@ -1,11 +1,20 @@
 from pathlib import Path
 from decouple import config, Csv
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
+from django.core.management.utils import get_random_secret_key
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = config('SECRET_KEY', default='django-insecure-change-me-in-production-please')
 DEBUG = config('DEBUG', default=False, cast=bool)
+# Aucun secret écrit dans le code : SECRET_KEY vient de l'environnement (ou de .env en local).
+# Absente en production : arrêt immédiat plutôt qu'une clé connue de tous. En local
+# (DEBUG), une clé aléatoire jetable est générée à chaque démarrage.
+SECRET_KEY = config('SECRET_KEY', default='')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured('SECRET_KEY manquant : définissez-le dans les variables d’environnement.')
+    SECRET_KEY = get_random_secret_key()
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='*', cast=Csv())
 
 # ── Domaine principal (SEO) ──────────────────────────────────────────
@@ -56,6 +65,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Dernier : CSP (nonce par requête) et X-Frame-Options de l'admin.
+    'core.middleware.SecurityHeadersMiddleware',
 ]
 
 ROOT_URLCONF = 'portfolio.urls'
@@ -71,6 +82,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'core.context_processors.site_extras',
             ],
         },
     },
@@ -225,6 +237,7 @@ JAZZMIN_SETTINGS = {
         "core.Testimonial",
         "core.BudgetRange",
         "core.ContactMessage",
+        "core.LegalPage",
     ],
     "icons": {
         "auth":                  "fas fa-users-cog",
@@ -239,6 +252,7 @@ JAZZMIN_SETTINGS = {
         "core.MethodStep":       "fas fa-list-ol",
         "core.BudgetRange":      "fas fa-coins",
         "core.ContactMessage":   "fas fa-envelope",
+        "core.LegalPage":        "fas fa-balance-scale",
     },
     "default_icon_parents":  "fas fa-chevron-circle-right",
     "default_icon_children": "fas fa-circle",
@@ -285,16 +299,44 @@ JAZZMIN_UI_TWEAKS = {
     },
 }
 
-# Sécurité renforcée en production
-if not DEBUG:
+# ── HTTPS et en-têtes de sécurité ────────────────────────────────────
+# Vercel est un proxy : le HTTPS d'origine est indiqué par X-Forwarded-Proto (en-tête posé
+# par Vercel lui-même, jamais celui du visiteur).
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+# Site public : jamais dans un cadre. L'admin, lui, ouvre ses fenêtres « ajouter / modifier »
+# dans un cadre de la même origine (Jazzmin) : SAMEORIGIN pour /admin/ (core.middleware).
+X_FRAME_OPTIONS = 'DENY'
+
+# Content-Security-Policy (core.middleware.SecurityHeadersMiddleware). Origines en plus,
+# séparées par des virgules, pour un futur outil de statistiques (ex. https://plausible.io).
+CSP_EXTRA_SCRIPT_SRC = config('CSP_EXTRA_SCRIPT_SRC', default='', cast=Csv())
+CSP_EXTRA_CONNECT_SRC = config('CSP_EXTRA_CONNECT_SRC', default='', cast=Csv())
+CSP_EXTRA_IMG_SRC = config('CSP_EXTRA_IMG_SRC', default='', cast=Csv())
+# True : la politique est seulement signalée (console du navigateur + /csp-report/ dans les
+# journaux), rien n'est bloqué. Bouton d'urgence si un élément légitime était bloqué.
+CSP_REPORT_ONLY = config('CSP_REPORT_ONLY', default=False, cast=bool)
+
+if not DEBUG:  # production uniquement : en local, http://localhost reste utilisable
     SECURE_SSL_REDIRECT = True
-    SECURE_HSTS_SECONDS = 31536000
-    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-    SECURE_HSTS_PRELOAD = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-    SECURE_CONTENT_TYPE_NOSNIFF = True
-    SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+    # HSTS progressif : 1 heure pour commencer, puis 1 jour, 1 semaine, 1 mois, 1 an
+    # (SECURE_HSTS_SECONDS dans Vercel). Pendant la durée choisie, les navigateurs refusent
+    # tout accès en http:// au domaine : on n'allonge qu'une fois le HTTPS sûr partout.
+    SECURE_HSTS_SECONDS = config('SECURE_HSTS_SECONDS', default=3600, cast=int)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = config('SECURE_HSTS_INCLUDE_SUBDOMAINS', default=False, cast=bool)
+    SECURE_HSTS_PRELOAD = config('SECURE_HSTS_PRELOAD', default=False, cast=bool)
 
-    
+# « manage.py check --deploy » : sous-domaines et preload HSTS volontairement désactivés
+# pendant la montée en charge progressive (voir ci-dessus) ; avertissements attendus.
+SILENCED_SYSTEM_CHECKS = ['security.W005', 'security.W021']
+
+# ── Consentement aux cookies ─────────────────────────────────────────
+# Catégories non essentielles réellement utilisées : « analytics », « marketing ».
+# Vide (aujourd'hui) : le site ne dépose que des cookies essentiels, le bandeau ne
+# s'affiche pas ; « Gérer les cookies » ouvre quand même le panneau.
+COOKIE_CONSENT_CATEGORIES = [c for c in config('COOKIE_CONSENT_CATEGORIES', default='', cast=Csv())
+                             if c in ('analytics', 'marketing')]
+COOKIE_CONSENT_MAX_AGE_DAYS = 182  # 6 mois, puis le choix est redemandé

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: portfolio\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 14:37+0100\n"
+"POT-Creation-Date: 2026-12-15 09:50+0100\n"
 "PO-Revision-Date: 2026-12-13 14:30+0100\n"
 "Last-Translator: \n"
 "Language-Team: English\n"
@@ -16,321 +16,461 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: core/forms.py
+#: core/forms.py:10
 msgid "Budget estimé"
 msgstr "Estimated budget"
 
-#: core/forms.py
+#: core/forms.py:20
 msgid "Nom"
 msgstr "Name"
 
-#: core/forms.py
+#: core/forms.py:21
 msgctxt "formulaire de contact"
 msgid "Email"
 msgstr "Email"
 
-#: core/forms.py
+#: core/forms.py:22
 msgid "Votre projet"
 msgstr "Your project"
 
-#: core/forms.py
+#: core/forms.py:36
 msgid "Choisir une fourchette"
 msgstr "Select a range"
 
-#: core/forms.py
+#: core/forms.py:54
 msgid "Décrivez votre projet en quelques mots (10 caractères minimum)."
 msgstr "Tell me about your project in a few words (at least 10 characters)."
 
-#: core/models.py
+#: core/models.py:50
 #, python-format
 msgid "%(size)s Ko"
 msgstr "%(size)s KB"
 
-#: core/models.py
+#: core/models.py:51
 #, python-format
 msgid "%(size)s Mo"
 msgstr "%(size)s MB"
 
-#: core/seo.py core/templates/core/project_detail.html
-#: core/templates/core/sections/footer.html
-#: core/templates/core/sections/nav.html core/tests.py
-#: templates/admin/index.html
+#: core/seo.py:194 core/templates/core/project_detail.html:10
+#: core/templates/core/sections/footer.html:15
+#: core/templates/core/sections/nav.html:24 core/tests.py:855
+#: templates/admin/index.html:11
 msgid "Projets"
 msgstr "Projects"
 
-#: core/templates/core/404.html
+#: core/templates/core/404.html:6
 msgid "Cette page n'existe pas."
 msgstr "This page doesn’t exist."
 
-#: core/templates/core/404.html
+#: core/templates/core/404.html:7
 msgid "Le lien est peut-être cassé, ou la page a été déplacée."
 msgstr "The link may be broken, or the page may have moved."
 
-#: core/templates/core/404.html
+#: core/templates/core/404.html:8
 msgid "Retour à l'accueil"
 msgstr "Back to home"
 
-#: core/templates/core/base.html
+#: core/templates/core/base.html:45
 msgid "Aller au contenu"
 msgstr "Skip to content"
 
-#: core/templates/core/partials/cv_link_attrs.html
+#: core/templates/core/legal_page.html:7
+#: core/templates/core/project_detail.html:7
+msgid "Fil d’Ariane"
+msgstr "Breadcrumb"
+
+#: core/templates/core/legal_page.html:9
+#: core/templates/core/project_detail.html:9
+msgid "Accueil"
+msgstr "Home"
+
+#: core/templates/core/legal_page.html:16
+msgid "Dernière mise à jour :"
+msgstr "Last updated:"
+
+#: core/templates/core/legal_page.html:21
+msgid "Sommaire"
+msgstr "Contents"
+
+#: core/templates/core/partials/consent.html:11
+msgid "Cookies"
+msgstr "Cookies"
+
+#: core/templates/core/partials/consent.html:12
+msgid ""
+"Ce site utilise des cookies essentiels à son fonctionnement et, seulement "
+"avec votre accord, des cookies optionnels. Vous pouvez changer d’avis à tout"
+" moment."
+msgstr ""
+"This site uses cookies that are essential to its operation and, only with "
+"your consent, optional cookies. You can change your mind at any time."
+
+#: core/templates/core/partials/consent.html:12
+#: core/templates/core/partials/consent.html:23
+msgid "Politique de confidentialité"
+msgstr "Privacy policy"
+
+#: core/templates/core/partials/consent.html:14
+#: core/templates/core/partials/consent.html:49
+msgid "Tout accepter"
+msgstr "Accept all"
+
+#: core/templates/core/partials/consent.html:15
+#: core/templates/core/partials/consent.html:50
+msgid "Tout refuser"
+msgstr "Reject all"
+
+#: core/templates/core/partials/consent.html:16
+msgid "Personnaliser"
+msgstr "Customize"
+
+#: core/templates/core/partials/consent.html:22
+#: core/templates/core/sections/footer.html:40
+msgid "Gérer les cookies"
+msgstr "Manage cookies"
+
+#: core/templates/core/partials/consent.html:23
+msgid ""
+"Choisissez les cookies que vous acceptez. Les cookies essentiels sont "
+"nécessaires au fonctionnement du site et ne peuvent pas être désactivés."
+msgstr ""
+"Choose which cookies you accept. Essential cookies are required for the site"
+" to work and cannot be turned off."
+
+#: core/templates/core/partials/consent.html:23
+msgid ""
+"Ce site n’utilise que des cookies essentiels à son fonctionnement : aucun "
+"cookie de mesure d’audience ni de publicité. Il n’y a donc rien à accepter "
+"ni à refuser."
+msgstr ""
+"This site only uses cookies that are essential to its operation: no "
+"analytics or advertising cookies. So there is nothing to accept or reject."
+
+#: core/templates/core/partials/consent.html:28
+msgid "Essentiels"
+msgstr "Essential"
+
+#: core/templates/core/partials/consent.html:28
+msgid "Toujours actifs"
+msgstr "Always on"
+
+#: core/templates/core/partials/consent.html:29
+msgid "Sécurité du formulaire, langue du site, mémorisation de vos choix."
+msgstr "Form security, site language, remembering your choices."
+
+#: core/templates/core/partials/consent.html:34
+msgid "Mesure d’audience"
+msgstr "Analytics"
+
+#: core/templates/core/partials/consent.html:35
+msgid ""
+"Statistiques de visite anonymes, pour savoir quelles pages sont utiles."
+msgstr "Anonymous visit statistics, to see which pages are useful."
+
+#: core/templates/core/partials/consent.html:41
+msgid "Marketing"
+msgstr "Marketing"
+
+#: core/templates/core/partials/consent.html:42
+msgid "Mesure de l’efficacité des campagnes et contenus de réseaux sociaux."
+msgstr "Measuring the effectiveness of campaigns and social media content."
+
+#: core/templates/core/partials/consent.html:51
+msgid "Enregistrer mes choix"
+msgstr "Save my choices"
+
+#: core/templates/core/partials/consent.html:53
+msgid "Fermer"
+msgstr "Close"
+
+#: core/templates/core/partials/cv_link_attrs.html:1
 #, python-format
 msgid "Télécharger le CV d'%(nom)s"
 msgstr "Download %(nom)s’s resume"
 
-#: core/templates/core/partials/logo.html
+#: core/templates/core/partials/logo.html:7
 msgid "accueil"
 msgstr "home"
 
-#: core/templates/core/project_detail.html
-msgid "Fil d’Ariane"
-msgstr "Breadcrumb"
-
-#: core/templates/core/project_detail.html
-msgid "Accueil"
-msgstr "Home"
-
-#: core/templates/core/project_detail.html
-#: core/templates/core/sections/project_links.html
+#: core/templates/core/project_detail.html:16
+#: core/templates/core/sections/project_links.html:4
+#: core/templates/core/sections/project_links.html:5
 msgid "Étude de cas"
 msgstr "Case study"
 
-#: core/templates/core/project_detail.html
-#: core/templates/core/sections/marquee.html
+#: core/templates/core/project_detail.html:20
+#: core/templates/core/sections/marquee.html:6
 msgid "Technologies"
 msgstr "Tech stack"
 
-#: core/templates/core/project_detail.html
+#: core/templates/core/project_detail.html:26
 msgid "Voir la démo"
 msgstr "View live demo"
 
-#: core/templates/core/project_detail.html
+#: core/templates/core/project_detail.html:27
 msgid "Code source"
 msgstr "Source code"
 
-#: core/templates/core/project_detail.html
+#: core/templates/core/project_detail.html:28
 msgid "Article complet"
 msgstr "Full write-up"
 
-#: core/templates/core/project_detail.html
+#: core/templates/core/project_detail.html:45
 msgid "Le problème"
 msgstr "The challenge"
 
-#: core/templates/core/project_detail.html
+#: core/templates/core/project_detail.html:51
 msgid "La solution"
 msgstr "The solution"
 
-#: core/templates/core/project_detail.html
+#: core/templates/core/project_detail.html:57
 msgid "Le résultat"
 msgstr "The outcome"
 
-#: core/templates/core/project_detail.html
+#: core/templates/core/project_detail.html:65
 msgid "Captures"
 msgstr "Screenshots"
 
-#: core/templates/core/project_detail.html
+#: core/templates/core/project_detail.html:80
 msgid "Autres projets"
 msgstr "More projects"
 
-#: core/templates/core/project_detail.html
+#: core/templates/core/project_detail.html:81
 msgid "Projet précédent"
 msgstr "Previous project"
 
-#: core/templates/core/project_detail.html
+#: core/templates/core/project_detail.html:82
 msgid "Projet suivant"
 msgstr "Next project"
 
-#: core/templates/core/sections/about.html
+#: core/templates/core/sections/about.html:48
 msgid "Mon CV"
 msgstr "My resume"
 
-#: core/templates/core/sections/contact.html core/views.py
+#: core/templates/core/sections/contact.html:24 core/views.py:303
 msgid "Merci de corriger les champs indiqués."
 msgstr "Please correct the highlighted fields."
 
-#: core/templates/core/sections/contact.html
+#: core/templates/core/sections/contact.html:29
 msgid "Sujet :"
 msgstr "Subject:"
 
-#: core/templates/core/sections/contact.html
+#: core/templates/core/sections/contact.html:30
 msgid "Retirer le sujet"
 msgstr "Remove subject"
 
-#: core/templates/core/sections/contact.html
+#: core/templates/core/sections/contact.html:46
 msgid "Envoi…"
 msgstr "Sending…"
 
-#: core/templates/core/sections/contact.html
+#: core/templates/core/sections/contact.html:46
 msgid "Envoyer le message"
 msgstr "Send message"
 
-#: core/templates/core/sections/footer.html
+#: core/templates/core/sections/contact.html:47
+#, python-format
+msgid ""
+"En envoyant ce formulaire, vous acceptez notre <a href=\"%(url)s\">politique"
+" de confidentialité</a>."
+msgstr ""
+"By sending this form, you accept our <a href=\"%(url)s\">privacy policy</a>."
+
+#: core/templates/core/sections/footer.html:10
 msgid "Navigation du pied de page"
 msgstr "Footer navigation"
 
-#: core/templates/core/sections/footer.html
+#: core/templates/core/sections/footer.html:11
 msgid "Navigation"
 msgstr "Navigation"
 
-#: core/templates/core/sections/footer.html
-#: core/templates/core/sections/nav.html
+#: core/templates/core/sections/footer.html:13
+#: core/templates/core/sections/nav.html:22
 msgid "À propos"
 msgstr "About"
 
-#: core/templates/core/sections/footer.html
-#: core/templates/core/sections/nav.html templates/admin/index.html
+#: core/templates/core/sections/footer.html:14
+#: core/templates/core/sections/nav.html:23 templates/admin/index.html:23
 msgid "Services"
 msgstr "Services"
 
-#: core/templates/core/sections/footer.html
-#: core/templates/core/sections/nav.html
+#: core/templates/core/sections/footer.html:16
+#: core/templates/core/sections/nav.html:25
 msgid "Méthode"
 msgstr "Process"
 
-#: core/templates/core/sections/footer.html
-#: core/templates/core/sections/nav.html
+#: core/templates/core/sections/footer.html:17
+#: core/templates/core/sections/nav.html:26
 msgid "Avis"
 msgstr "Reviews"
 
-#: core/templates/core/sections/footer.html
+#: core/templates/core/sections/footer.html:18
+#: core/templates/core/sections/footer.html:24
 msgid "Contact"
 msgstr "Contact"
 
-#: core/templates/core/sections/footer.html
-#: core/templates/core/sections/hero.html
+#: core/templates/core/sections/footer.html:30
 msgid "Télécharger mon CV"
 msgstr "Download my resume"
 
-#: core/templates/core/sections/footer.html
+#: core/templates/core/sections/footer.html:38
+msgid "Informations légales"
+msgstr "Legal information"
+
+#: core/templates/core/sections/footer.html:42
 msgid "Retour en haut"
 msgstr "Back to top"
 
-#: core/templates/core/sections/nav.html
-msgid "Menu"
-msgstr "Menu"
-
-#: core/templates/core/sections/nav.html
-msgid "Navigation principale"
-msgstr "Main navigation"
-
-#: core/templates/core/sections/nav.html
+#: core/templates/core/sections/nav.html:10
 msgid "Langue"
 msgstr "Language"
 
-#: core/templates/core/sections/nav.html
+#: core/templates/core/sections/nav.html:16
+msgid "Menu"
+msgstr "Menu"
+
+#: core/templates/core/sections/nav.html:20
+msgid "Navigation principale"
+msgstr "Main navigation"
+
+#: core/templates/core/sections/nav.html:30
 msgid "CV"
 msgstr "Resume"
 
-#: core/templates/core/sections/project_card.html
+#: core/templates/core/sections/project_card.html:21
 msgid "Projet vedette"
 msgstr "Featured project"
 
-#: core/templates/core/sections/project_links.html
+#: core/templates/core/sections/project_links.html:4
+#: core/templates/core/sections/project_links.html:5
 msgid "Voir l'étude de cas"
 msgstr "Read the case study"
 
-#: core/templates/core/sections/project_links.html
+#: core/templates/core/sections/project_links.html:6
 msgid "Démo"
 msgstr "Demo"
 
-#: core/templates/core/sections/project_links.html
+#: core/templates/core/sections/project_links.html:7
 msgid "Code"
 msgstr "Code"
 
-#: core/templates/core/sections/testimonials.html
+#: core/templates/core/sections/testimonials.html:9
 #, python-format
 msgid "<em>%(count)s</em> avis, <em>%(average)s</em> de moyenne"
 msgstr "<em>%(count)s</em> reviews, <em>%(average)s</em> average rating"
 
-#: core/templates/core/sections/testimonials.html
+#: core/templates/core/sections/testimonials.html:11
 msgid "Ce qu’en disent mes"
 msgstr "What my"
 
-#: core/templates/core/sections/testimonials.html
+#: core/templates/core/sections/testimonials.html:11
 msgid "clients"
 msgstr "clients say"
 
-#: core/templates/core/sections/testimonials.html
+#: core/templates/core/sections/testimonials.html:19
 msgid "carrousel"
 msgstr "carousel"
 
-#: core/templates/core/sections/testimonials.html
+#: core/templates/core/sections/testimonials.html:19
 msgid "Avis clients"
 msgstr "Client reviews"
 
-#: core/templates/core/sections/testimonials.html
+#: core/templates/core/sections/testimonials.html:23
 #, python-format
 msgid "Avis %(i)s sur %(n)s"
 msgstr "Review %(i)s of %(n)s"
 
-#: core/templates/core/sections/testimonials.html
+#: core/templates/core/sections/testimonials.html:24
 #, python-format
 msgid "Note : %(note)s sur 5"
 msgstr "Rating: %(note)s out of 5"
 
-#: core/templates/core/sections/testimonials.html
+#: core/templates/core/sections/testimonials.html:27
 #, python-format
 msgctxt "citation d'un avis, guillemets de la langue"
 msgid "«&nbsp;%(texte)s&nbsp;»"
 msgstr "“%(texte)s”"
 
-#: core/templates/core/sections/testimonials.html
+#: core/templates/core/sections/testimonials.html:33
 msgid "Client fidèle"
 msgstr "Repeat client"
 
-#: core/templates/core/sections/testimonials.html
+#: core/templates/core/sections/testimonials.html:42
 msgid "Avis précédent"
 msgstr "Previous review"
 
-#: core/templates/core/sections/testimonials.html
+#: core/templates/core/sections/testimonials.html:46
 msgid "Avis suivant"
 msgstr "Next review"
 
-#: core/templates/core/sections/testimonials.html
+#: core/templates/core/sections/testimonials.html:50
+#: core/templates/core/sections/testimonials.html:52
 msgid "Mettre en pause le défilement des avis"
 msgstr "Pause the reviews carousel"
 
-#: core/templates/core/sections/testimonials.html
+#: core/templates/core/sections/testimonials.html:51
 msgid "Reprendre le défilement des avis"
 msgstr "Resume the reviews carousel"
 
-#: core/urls.py
+#: core/urls.py:10
 msgid "contact/"
 msgstr "contact/"
 
-#: core/urls.py
+#: core/urls.py:12
 msgid "projets/<slug:slug>/"
 msgstr "projects/<slug:slug>/"
 
-#: core/views.py
+#: core/urls.py:14
+msgid "confidentialite/"
+msgstr "privacy/"
+
+#: core/urls.py:15
+msgid "conditions/"
+msgstr "terms/"
+
+#: core/urls.py:16
+msgid "mentions-legales/"
+msgstr "legal-notice/"
+
+#: core/views.py:112
 msgid "Localisation"
 msgstr "Location"
 
-#: core/views.py
+#: core/views.py:113
 msgid "Fuseau"
 msgstr "Time zone"
 
-#: core/views.py
+#: core/views.py:114
 msgid "Langues"
 msgstr "Languages"
 
-#: core/views.py
+#: core/views.py:171
+msgid "Confidentialité"
+msgstr "Privacy"
+
+#: core/views.py:172
+msgid "Conditions"
+msgstr "Terms"
+
+#: core/views.py:173
+msgid "Mentions légales"
+msgstr "Legal notice"
+
+#: core/views.py:296
 msgid "Merci, votre message est bien parti. Je vous réponds très vite."
 msgstr "Thanks, your message is on its way. I’ll get back to you shortly."
 
-#: core/views.py
+#: core/views.py:326
 msgid "Page introuvable"
 msgstr "Page not found"
 
-#: templates/admin/index.html
+#: templates/admin/index.html:17
 msgid "Compétences"
 msgstr "Skills"
 
-#: templates/admin/index.html
+#: templates/admin/index.html:29
 msgid "Témoignages"
 msgstr "Testimonials"
 
-#: templates/admin/index.html
+#: templates/admin/index.html:35
 msgid "message(s) non lu(s)"
 msgstr "unread message(s)"

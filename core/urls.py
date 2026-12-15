@@ -10,4 +10,8 @@ urlpatterns = [
     path(_('contact/'), views.contact, name='contact'),
     path('cv/', views.cv, name='cv'),
     path(_('projets/<slug:slug>/'), views.project_detail, name='project_detail'),
+    # Pages légales : texte modifiable dans l'admin (LegalPage), adresse fixe par langue.
+    path(_('confidentialite/'), views.legal_page, {'kind': 'privacy'}, name='legal_privacy'),
+    path(_('conditions/'), views.legal_page, {'kind': 'terms'}, name='legal_terms'),
+    path(_('mentions-legales/'), views.legal_page, {'kind': 'legal'}, name='legal_notice'),
 ]

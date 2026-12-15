@@ -1,0 +1,34 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block body %}
+{% include "core/sections/nav.html" %}
+<main id="main">
+  <article class="legal container" id="top">
+    <nav class="breadcrumb" aria-label="{% translate 'Fil d’Ariane' %}">
+      <ol>
+        <li><a href="{{ home_url }}">{% translate "Accueil" %}</a></li>
+        <li aria-current="page">{{ page.titre }}</li>
+      </ol>
+    </nav>
+
+    <header class="legal__head">
+      <h1 class="legal__title">{{ page.titre }}</h1>
+      <p class="legal__updated">{% translate "Dernière mise à jour :" %} <time datetime="{{ page.mis_a_jour|date:'Y-m-d' }}">{{ page.mis_a_jour|date:"j F Y" }}</time></p>
+    </header>
+
+    {% if toc|length > 1 %}
+    <nav class="legal__toc" aria-labelledby="legal-toc-title">
+      <h2 class="legal__toc-title" id="legal-toc-title">{% translate "Sommaire" %}</h2>
+      <ol>
+        {% for anchor, title in toc %}<li><a href="#{{ anchor }}">{{ title }}</a></li>{% endfor %}
+      </ol>
+    </nav>
+    {% endif %}
+
+    <div class="legal__body prose">
+      {{ content_html|safe }}
+    </div>
+  </article>
+</main>
+{% include "core/sections/footer.html" %}
+{% endblock %}

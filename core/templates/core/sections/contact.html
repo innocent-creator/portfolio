@@ -44,6 +44,7 @@
       {% endfor %}
 
       <button type="submit" class="btn btn--solid btn--block" data-label-sending="{% translate 'Envoi…' %}">{% translate "Envoyer le message" %}</button>
+      {% if legal_links.privacy %}<p class="contact-form__privacy">{% blocktranslate with url=legal_links.privacy.1 %}En envoyant ce formulaire, vous acceptez notre <a href="{{ url }}">politique de confidentialité</a>.{% endblocktranslate %}</p>{% endif %}
     </form>
   </div>
 </section>

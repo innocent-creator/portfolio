@@ -1,0 +1,14 @@
+{% comment %}
+Scripts soumis à consentement (statistiques, marketing). Aucun aujourd'hui.
+
+Pour en ajouter un : 1) déclarer sa catégorie dans COOKIE_CONSENT_CATEGORIES (Vercel) ;
+2) le placer ici, NON exécutable, avec type="text/plain" et data-consent="<catégorie>",
+   et l'adresse en data-src (pas src) ; consent.js le recrée en vrai script après accord ;
+3) ajouter son domaine à CSP_EXTRA_SCRIPT_SRC (et CSP_EXTRA_CONNECT_SRC s'il envoie des
+   données) ; 4) compléter le tableau des cookies de la politique de confidentialité.
+
+Exemple :
+  {% if "analytics" in consent_categories %}
+  <script type="text/plain" data-consent="analytics" data-src="https://exemple-stats.com/script.js" data-domain="exemple.com" nonce="{{ csp_nonce }}"></script>
+  {% endif %}
+{% endcomment %}

@@ -1,5 +1,7 @@
+import json
 import logging
 import re
+from datetime import timedelta
 from html import escape
 from urllib.parse import urlsplit
 
@@ -9,15 +11,18 @@ from django.contrib import messages
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.formats import number_format
 from django.views.decorators.cache import cache_control, never_cache
 from django.views.decorators.http import require_GET
 from django.utils.translation import get_language, get_language_from_request, gettext as _, gettext_lazy
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from . import seo
 from .forms import ContactForm
-from .models import CVDownload, MethodStep, Project, Service, SiteConfig, Skill, Testimonial, service_title_q
+from .models import (CVDownload, ContactMessage, LegalPage, MethodStep, Project, Service, SiteConfig, Skill,
+                     Testimonial, service_title_q)
 
 logger = logging.getLogger(__name__)
 
@@ -158,7 +163,22 @@ def _page_context(form=None):
         'testimonials': testimonials,
         'testimonials_summary': testimonials_summary,
         'form': form or ContactForm(),
+        'legal_links': _legal_links(),
     }
+
+
+LEGAL_LINK_LABELS = {
+    LegalPage.PRIVACY: gettext_lazy('Confidentialité'),
+    LegalPage.TERMS: gettext_lazy('Conditions'),
+    LegalPage.LEGAL_NOTICE: gettext_lazy('Mentions légales'),
+}
+
+
+def _legal_links():
+    """Pages légales publiées, pour le pied de page et le formulaire : {kind: (libellé, url)}."""
+    published = LegalPage.objects.filter(is_published=True).values_list('kind', flat=True)
+    return {kind: (LEGAL_LINK_LABELS[kind], reverse(LegalPage.URL_NAMES[kind]))
+            for kind in LEGAL_LINK_LABELS if kind in set(published)}
 
 
 def _home_seo(request, context):
@@ -256,6 +276,16 @@ def robots_txt(request):
     return HttpResponse('\n'.join(lines) + '\n', content_type='text/plain; charset=utf-8')
 
 
+# Durée de conservation annoncée dans la politique de confidentialité.
+CONTACT_RETENTION_DAYS = 3 * 365
+
+
+def purge_old_contact_messages():
+    """Supprime les messages de contact reçus il y a plus de 3 ans (à chaque nouveau message)."""
+    limit = timezone.now() - timedelta(days=CONTACT_RETENTION_DAYS)
+    return ContactMessage.objects.filter(date__lt=limit).delete()[0]
+
+
 def _wants_json(request):
     return 'application/json' in request.headers.get('Accept', '')
 
@@ -279,6 +309,7 @@ def contact(request):
 
     if not form.is_spam:
         msg = form.save()
+        purge_old_contact_messages()
         try:
             _send_contact_email(msg, get_site_config().email)
         except Exception:  # l'enregistrement en base suffit, l'email est un bonus
@@ -296,3 +327,53 @@ def custom_404(request, exception):
     meta = seo.page_meta(request, config, title=f'{title} — {config.nom_complet}')
     meta['noindex'] = True
     return render(request, 'core/404.html', {'config': config, 'seo': meta}, status=404)
+
+
+# ── Pages légales ─────────────────────────────────────────────────────
+def render_markdown(text):
+    """Markdown → HTML, avec les titres « ## » pour le sommaire : (html, [(id, titre)])."""
+    import markdown
+    md = markdown.Markdown(extensions=['toc', 'tables', 'sane_lists', 'nl2br'],
+                           extension_configs={'toc': {'toc_depth': '2'}}, output_format='html')
+    html = md.convert(text or '')
+    toc = [(t['id'], t['name']) for t in md.toc_tokens if t['level'] == 2]
+    return html, toc
+
+
+def legal_page(request, kind):
+    page = get_object_or_404(LegalPage, kind=kind, is_published=True)
+    html, toc = render_markdown(page.contenu)
+    context = _page_context()
+    config = context['config']
+    first_paragraph = re.sub(r'<[^>]+>', '', html.split('</p>', 1)[0]) if html.startswith('<p>') else ''
+    meta = seo.page_meta(request, config, title=f'{page.titre} — {config.nom_complet}',
+                         description=first_paragraph or page.titre, path=page.get_absolute_url())
+    context.update({
+        'page': page,
+        'content_html': html,
+        'toc': toc,
+        'home_url': reverse('index'),
+        'seo': meta,
+    })
+    return render(request, 'core/legal_page.html', context)
+
+
+# ── Rapports de Content-Security-Policy ───────────────────────────────
+csp_logger = logging.getLogger('core.csp')
+
+
+@csrf_exempt  # envoyé par le navigateur lui-même, sans jeton
+@require_POST
+def csp_report(request):
+    """Le navigateur signale ici ce que la CSP a bloqué (ou aurait bloqué en Report-Only).
+
+    Une ligne par rapport dans les journaux (Vercel → Logs), sans rien enregistrer en base.
+    """
+    body = request.body[:8192]
+    try:
+        report = json.loads(body or b'{}').get('csp-report', {})
+        summary = {k: report.get(k) for k in ('document-uri', 'violated-directive', 'blocked-uri')}
+    except (ValueError, AttributeError):
+        summary = {'raw': body[:300].decode('utf-8', 'replace')}
+    csp_logger.warning('CSP : %s', summary)
+    return HttpResponse(status=204)

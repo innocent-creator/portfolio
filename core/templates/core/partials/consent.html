@@ -1,0 +1,60 @@
+{% load i18n %}{% comment %}
+Consentement aux cookies (core/static/js/consent.js).
+
+Catégories non essentielles actives : settings.COOKIE_CONSENT_CATEGORIES (« analytics »,
+« marketing »). Vide : le bandeau ne s'affiche jamais ; le lien « Gérer les cookies » du
+pied de page ouvre quand même le panneau (cookies essentiels seulement).
+Sans JavaScript : rien ne s'affiche et aucun script optionnel n'est jamais chargé.
+{% endcomment %}
+<div class="consent" data-consent data-consent-categories="{{ consent_categories|join:',' }}" data-consent-max-age="{{ consent_max_age_days }}">
+  <section class="consent-banner" aria-labelledby="consent-banner-title" hidden data-consent-banner>
+    <h2 class="consent__title" id="consent-banner-title">{% translate "Cookies" %}</h2>
+    <p class="consent__text">{% translate "Ce site utilise des cookies essentiels à son fonctionnement et, seulement avec votre accord, des cookies optionnels. Vous pouvez changer d’avis à tout moment." %}{% if privacy_url %} <a href="{{ privacy_url }}">{% translate "Politique de confidentialité" %}</a>{% endif %}</p>
+    <div class="consent__actions">
+      <button type="button" class="consent__btn" data-consent-accept>{% translate "Tout accepter" %}</button>
+      <button type="button" class="consent__btn" data-consent-reject>{% translate "Tout refuser" %}</button>
+      <button type="button" class="consent__btn" data-consent-customize>{% translate "Personnaliser" %}</button>
+    </div>
+  </section>
+
+  <div class="consent-panel" hidden data-consent-panel>
+    <div class="consent-panel__dialog" role="dialog" aria-modal="true" aria-labelledby="consent-panel-title" aria-describedby="consent-panel-desc" tabindex="-1" data-consent-dialog>
+      <h2 class="consent__title consent-panel__title" id="consent-panel-title">{% translate "Gérer les cookies" %}</h2>
+      <p class="consent__text" id="consent-panel-desc">{% if consent_categories %}{% translate "Choisissez les cookies que vous acceptez. Les cookies essentiels sont nécessaires au fonctionnement du site et ne peuvent pas être désactivés." %}{% else %}{% translate "Ce site n’utilise que des cookies essentiels à son fonctionnement : aucun cookie de mesure d’audience ni de publicité. Il n’y a donc rien à accepter ni à refuser." %}{% endif %}{% if privacy_url %} <a href="{{ privacy_url }}">{% translate "Politique de confidentialité" %}</a>{% endif %}</p>
+
+      <ul class="consent-cats" role="list">
+        <li class="consent-cat">
+          <input type="checkbox" id="consent-cat-essential" checked disabled>
+          <label for="consent-cat-essential"><span class="consent-cat__name">{% translate "Essentiels" %}</span> <span class="consent-cat__state">{% translate "Toujours actifs" %}</span>
+            <span class="consent-cat__desc">{% translate "Sécurité du formulaire, langue du site, mémorisation de vos choix." %}</span></label>
+        </li>
+        {% if "analytics" in consent_categories %}
+        <li class="consent-cat">
+          <input type="checkbox" id="consent-cat-analytics" data-consent-category="analytics">
+          <label for="consent-cat-analytics"><span class="consent-cat__name">{% translate "Mesure d’audience" %}</span>
+            <span class="consent-cat__desc">{% translate "Statistiques de visite anonymes, pour savoir quelles pages sont utiles." %}</span></label>
+        </li>
+        {% endif %}
+        {% if "marketing" in consent_categories %}
+        <li class="consent-cat">
+          <input type="checkbox" id="consent-cat-marketing" data-consent-category="marketing">
+          <label for="consent-cat-marketing"><span class="consent-cat__name">{% translate "Marketing" %}</span>
+            <span class="consent-cat__desc">{% translate "Mesure de l’efficacité des campagnes et contenus de réseaux sociaux." %}</span></label>
+        </li>
+        {% endif %}
+      </ul>
+
+      <div class="consent__actions">
+        {% if consent_categories %}
+        <button type="button" class="consent__btn" data-consent-accept>{% translate "Tout accepter" %}</button>
+        <button type="button" class="consent__btn" data-consent-reject>{% translate "Tout refuser" %}</button>
+        <button type="button" class="consent__btn" data-consent-save>{% translate "Enregistrer mes choix" %}</button>
+        {% else %}
+        <button type="button" class="consent__btn" data-consent-close>{% translate "Fermer" %}</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% include "core/partials/consent_scripts.html" %}
+</div>

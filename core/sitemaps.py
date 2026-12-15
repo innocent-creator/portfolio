@@ -1,9 +1,9 @@
-"""/sitemap.xml : la page d'accueil, le CV (s'il est chargé) et chaque projet qui a sa propre page."""
+"""/sitemap.xml : l'accueil, le CV (s'il est chargé), chaque projet qui a sa propre page et les pages légales publiées."""
 from django.conf import settings
 from django.contrib.sitemaps import Sitemap
 from django.urls import reverse
 
-from .models import Project, SiteConfig
+from .models import LegalPage, Project, SiteConfig
 
 
 class _CanonicalSitemap(Sitemap):
@@ -76,4 +76,15 @@ class CVSitemap(_CanonicalSitemap):
         return config.cv_updated_at
 
 
-SITEMAPS = {'home': HomeSitemap, 'cv': CVSitemap, 'projects': ProjectSitemap}
+class LegalSitemap(_CanonicalSitemap):
+    changefreq = 'yearly'
+    priority = 0.3
+
+    def items(self):
+        return list(LegalPage.objects.filter(is_published=True))
+
+    def lastmod(self, page):
+        return page.mis_a_jour
+
+
+SITEMAPS = {'home': HomeSitemap, 'cv': CVSitemap, 'projects': ProjectSitemap, 'legal': LegalSitemap}

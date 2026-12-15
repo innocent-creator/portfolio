@@ -7,7 +7,7 @@ le CV a déjà ses deux champs (cv_fr / cv_en).
 """
 from modeltranslation.translator import TranslationOptions, register
 
-from .models import BudgetRange, MethodStep, Project, ProjectImage, Service, SiteConfig, Testimonial
+from .models import BudgetRange, LegalPage, MethodStep, Project, ProjectImage, Service, SiteConfig, Testimonial
 
 
 class TranslationOptions(TranslationOptions):
@@ -61,3 +61,8 @@ class TestimonialTranslation(TranslationOptions):
 @register(BudgetRange)
 class BudgetRangeTranslation(TranslationOptions):
     fields = ('libelle',)
+
+
+@register(LegalPage)
+class LegalPageTranslation(TranslationOptions):
+    fields = ('titre', 'contenu')

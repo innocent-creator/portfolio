@@ -1175,3 +1175,257 @@ class LangSwitchTests(TestCase):
         self.assertIn('href="/fr/" hreflang="fr" lang="fr"', links[0])
         self.assertIn('aria-current="true"', links[1])
         self.assertNotIn('Sélecteur', html)  # commentaire de gabarit non affiché
+
+
+# ── HTTPS, en-têtes de sécurité, CSP ─────────────────────────────────
+PROD_SECURITY = dict(SECURE_SSL_REDIRECT=True, SECURE_HSTS_SECONDS=3600, SECURE_HSTS_INCLUDE_SUBDOMAINS=False,
+                     SECURE_HSTS_PRELOAD=False, SESSION_COOKIE_SECURE=True, CSRF_COOKIE_SECURE=True,
+                     ALLOWED_HOSTS=['*'])
+
+
+@override_settings(**{**TEST_SETTINGS, **PROD_SECURITY})
+class SecurityHeadersTests(TestCase):
+    def setUp(self):
+        call_command('seed_demo', verbosity=0)
+
+    def test_http_redirects_to_https(self):
+        response = self.client.get('/fr/', HTTP_X_FORWARDED_PROTO='http')
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response['Location'], 'https://testserver/fr/')
+        # Sans en-tête du tout (requête directe) : redirigée aussi.
+        self.assertEqual(self.client.get('/fr/').status_code, 301)
+
+    def test_https_behind_vercel_proxy(self):
+        response = self.client.get('/fr/', HTTP_X_FORWARDED_PROTO='https')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Strict-Transport-Security'], 'max-age=3600')
+        self.assertEqual(response['X-Content-Type-Options'], 'nosniff')
+        self.assertEqual(response['Referrer-Policy'], 'strict-origin-when-cross-origin')
+        self.assertEqual(response['X-Frame-Options'], 'DENY')
+
+    def test_cookies_are_secure(self):
+        response = self.client.get('/fr/', HTTP_X_FORWARDED_PROTO='https')
+        self.assertTrue(response.cookies['csrftoken']['secure'])
+
+    def test_site_csp_with_nonce(self):
+        import re
+        response = self.client.get('/en/', HTTP_X_FORWARDED_PROTO='https')
+        csp = response['Content-Security-Policy']
+        nonce = re.search(r"'nonce-([^']+)'", csp).group(1)
+        html = response.content.decode()
+        self.assertIn(f'<script nonce="{nonce}">', html)
+        for directive in ("default-src 'self'", "style-src 'self'", "object-src 'none'", "frame-ancestors 'none'",
+                          'img-src \'self\' data: https://res.cloudinary.com', 'upgrade-insecure-requests'):
+            self.assertIn(directive, csp)
+        self.assertNotIn('unsafe-inline', csp)
+        self.assertNotIn('unsafe-eval', csp)
+        # Nonce différent à chaque requête.
+        other = self.client.get('/en/', HTTP_X_FORWARDED_PROTO='https')['Content-Security-Policy']
+        self.assertNotEqual(re.search(r"'nonce-([^']+)'", other).group(1), nonce)
+
+    def test_every_inline_script_is_allowed_by_csp(self):
+        import re
+        for url in ('/fr/', '/en/', '/fr/confidentialite/', '/en/terms/', '/fr/projets/plateforme-e-commerce-b2b/'):
+            response = self.client.get(url, HTTP_X_FORWARDED_PROTO='https')
+            nonce = re.search(r"'nonce-([^']+)'", response['Content-Security-Policy']).group(1)
+            for tag in re.findall(r'<script\b[^>]*>', response.content.decode()):
+                ok = ('src="/static/' in tag or f'nonce="{nonce}"' in tag or 'application/ld+json' in tag)
+                self.assertTrue(ok, f'{url} : script non autorisé par la CSP : {tag}')
+            self.assertNotRegex(response.content.decode(), r'\sstyle="', f'{url} : style en ligne bloqué par la CSP')
+
+    def test_admin_policy_allows_same_origin_frames(self):
+        from django.contrib.auth.models import User
+        self.client.force_login(User.objects.create_superuser('admin', 'a@example.com', 'x'))
+        response = self.client.get('/admin/core/project/', HTTP_X_FORWARDED_PROTO='https')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['X-Frame-Options'], 'SAMEORIGIN')
+        csp = response['Content-Security-Policy']
+        self.assertIn("frame-ancestors 'self'", csp)
+        self.assertIn('connect-src \'self\' https://api.cloudinary.com', csp)
+        # Polices Google de admin/css/steep-admin.css.
+        self.assertIn('https://fonts.googleapis.com', csp)
+        self.assertIn('font-src \'self\' data: https://fonts.gstatic.com', csp)
+
+    def test_report_only_switch(self):
+        with self.settings(CSP_REPORT_ONLY=True):
+            response = self.client.get('/fr/', HTTP_X_FORWARDED_PROTO='https')
+        self.assertIn('Content-Security-Policy-Report-Only', response)
+        self.assertNotIn('Content-Security-Policy', response)
+
+    def test_csp_report_endpoint_logs(self):
+        import json
+        body = json.dumps({'csp-report': {'document-uri': 'https://x/fr/', 'violated-directive': 'script-src',
+                                          'blocked-uri': 'https://evil.example'}})
+        with self.assertLogs('core.csp', 'WARNING') as logs:
+            response = self.client.post('/csp-report/', body, content_type='application/csp-report',
+                                        HTTP_X_FORWARDED_PROTO='https')
+        self.assertEqual(response.status_code, 204)
+        self.assertIn('evil.example', logs.output[0])
+
+    def test_no_secret_in_any_public_page(self):
+        secret = 'cle-secrete-de-test-123456'
+        with self.settings(SECRET_KEY=secret, CLOUDINARY_STORAGE={'CLOUD_NAME': 'c', 'API_KEY': 'k',
+                                                                  'API_SECRET': secret}):
+            for url in ('/fr/', '/en/', '/fr/confidentialite/', '/sitemap.xml', '/robots.txt'):
+                self.assertNotIn(secret, self.client.get(url, HTTP_X_FORWARDED_PROTO='https').content.decode())
+
+
+class HttpsLinksTests(TestCase):
+    def test_http_links_are_refused(self):
+        from django.core.exceptions import ValidationError
+        config = SiteConfig.objects.create(whatsapp='http://wa.me/22900000000')
+        with self.assertRaises(ValidationError) as ctx:
+            config.full_clean()
+        self.assertIn('whatsapp', ctx.exception.message_dict)
+        config.whatsapp = 'https://wa.me/22900000000'
+        config.linkedin = 'https://linkedin.com/in/x'
+        config.full_clean()
+
+
+# ── Pages légales ────────────────────────────────────────────────────
+@override_settings(**TEST_SETTINGS, ALLOWED_HOSTS=['*'])
+class LegalPagesTests(TestCase):
+    def setUp(self):
+        call_command('seed_demo', verbosity=0)
+
+    def test_initial_pages_from_migration(self):
+        from .models import LegalPage
+        self.assertEqual(set(LegalPage.objects.values_list('kind', flat=True)), {'privacy', 'terms', 'legal'})
+        privacy = LegalPage.objects.get(kind='privacy')
+        self.assertTrue(privacy.a_relire)
+        self.assertIn('innocentatcha32@gmail.com', privacy.contenu_fr)
+        self.assertIn('csrftoken', privacy.contenu_en)
+
+    def test_pages_in_french_and_english(self):
+        cases = [
+            ('/fr/confidentialite/', 'fr', 'Politique de confidentialité', 'Qui est responsable de vos données ?'),
+            ('/en/privacy/', 'en', 'Privacy policy', 'Who is responsible for your data?'),
+            ('/fr/conditions/', 'fr', 'Conditions générales d’utilisation', 'Prestations freelance'),
+            ('/en/terms/', 'en', 'Terms of use', 'Freelance services'),
+            ('/fr/mentions-legales/', 'fr', 'Mentions légales', 'Vercel Inc.'),
+            ('/en/legal-notice/', 'en', 'Legal notice', 'Vercel Inc.'),
+        ]
+        for url, lang, title, text in cases:
+            response = self.client.get(url)
+            html = response.content.decode()
+            self.assertEqual(response.status_code, 200, url)
+            self.assertIn(f'<html lang="{lang}">', html)
+            self.assertIn(f'<h1 class="legal__title">{title}</h1>', html)
+            self.assertIn(text, html)
+            self.assertIn('class="legal__updated"', html)
+            self.assertNotIn('relire avant publication', html)  # bandeau réservé à l'admin
+
+    def test_toc_links_to_sections(self):
+        html = self.client.get('/fr/confidentialite/').content.decode()
+        self.assertIn('<a href="#cookies">Cookies</a>', html)
+        self.assertIn('<h2 id="cookies">Cookies</h2>', html)
+        self.assertIn('<table>', html)
+
+    def test_hreflang_between_languages(self):
+        html = self.client.get('/fr/confidentialite/').content.decode()
+        self.assertIn('<link rel="alternate" hreflang="en" href="http://testserver/en/privacy/">', html)
+        self.assertIn('<link rel="canonical" href="http://testserver/fr/confidentialite/">', html)
+        html = self.client.get('/en/legal-notice/').content.decode()
+        self.assertIn('<link rel="alternate" hreflang="fr" href="http://testserver/fr/mentions-legales/">', html)
+
+    def test_unpublished_page_is_404_and_hidden(self):
+        from .models import LegalPage
+        LegalPage.objects.filter(kind='terms').update(is_published=False)
+        self.assertEqual(self.client.get('/fr/conditions/').status_code, 404)
+        html = self.client.get('/fr/').content.decode()
+        self.assertNotIn('href="/fr/conditions/"', html)
+        self.assertIn('href="/fr/confidentialite/"', html)
+
+    def test_footer_and_contact_form_links(self):
+        html = self.client.get('/fr/').content.decode()
+        footer = html.split('<footer')[1]
+        for href, label in (('/fr/confidentialite/', 'Confidentialité'), ('/fr/conditions/', 'Conditions'),
+                            ('/fr/mentions-legales/', 'Mentions légales')):
+            self.assertIn(f'<a href="{href}">{label}</a>', footer)
+        self.assertIn('data-consent-open>Gérer les cookies</button>', footer)
+        self.assertIn('En envoyant ce formulaire, vous acceptez notre <a href="/fr/confidentialite/">'
+                      'politique de confidentialité</a>.', html)
+        html = self.client.get('/en/').content.decode()
+        self.assertIn('<a href="/en/privacy/">Privacy</a>', html)
+        self.assertIn('By sending this form, you accept our <a href="/en/privacy/">privacy policy</a>.', html)
+
+    def test_sitemap_lists_legal_pages(self):
+        xml = self.client.get('/sitemap.xml').content.decode()
+        for path in ('/fr/confidentialite/', '/en/privacy/', '/fr/conditions/', '/en/terms/',
+                     '/fr/mentions-legales/', '/en/legal-notice/'):
+            self.assertIn(f'http://testserver{path}', xml)
+
+    def test_admin_review_banner(self):
+        from django.contrib.auth.models import User
+        from .models import LegalPage
+        self.client.force_login(User.objects.create_superuser('admin', 'a@example.com', 'x'))
+        page = LegalPage.objects.get(kind='privacy')
+        html = self.client.get(f'/admin/core/legalpage/{page.pk}/change/').content.decode()
+        banner = 'Texte à faire relire avant publication. Décochez'
+        self.assertIn(banner, html)
+        page.a_relire = False
+        page.save()
+        html = self.client.get(f'/admin/core/legalpage/{page.pk}/change/').content.decode()
+        self.assertNotIn(banner, html)
+
+    def test_markdown_rendering(self):
+        from .views import render_markdown
+        html, toc = render_markdown('Intro\n\n## Données collectées\n\nLigne 1\nLigne 2\n\n### Sous\n\n## Droits')
+        self.assertEqual(toc, [('donnees-collectees', 'Données collectées'), ('droits', 'Droits')])
+        self.assertIn('Ligne 1<br>', html)
+
+    def test_old_contact_messages_are_purged(self):
+        from datetime import timedelta
+        from .views import purge_old_contact_messages
+        old = ContactMessage.objects.create(nom='A', email='a@example.com', message='x' * 20)
+        ContactMessage.objects.filter(pk=old.pk).update(date=timezone.now() - timedelta(days=3 * 365 + 1))
+        recent = ContactMessage.objects.create(nom='B', email='b@example.com', message='y' * 20)
+        self.assertEqual(purge_old_contact_messages(), 1)
+        self.assertEqual(list(ContactMessage.objects.values_list('pk', flat=True)), [recent.pk])
+
+
+# ── Consentement aux cookies ─────────────────────────────────────────
+@override_settings(**TEST_SETTINGS, ALLOWED_HOSTS=['*'])
+class CookieConsentTests(TestCase):
+    def setUp(self):
+        call_command('seed_demo', verbosity=0)
+
+    def _executable_scripts(self, html):
+        import re
+        return [t for t in re.findall(r'<script\b[^>]*>', html)
+                if 'type="text/plain"' not in t and 'application/ld+json' not in t]
+
+    def test_only_essential_cookies_today(self):
+        response = self.client.get('/fr/')
+        self.assertEqual(set(response.cookies), {'csrftoken', 'django_language'})
+        html = response.content.decode()
+        self.assertIn('data-consent-categories=""', html)
+        self.assertRegex(html, r'<section class="consent-banner"[^>]* hidden')
+        self.assertNotIn('data-consent-category="analytics"', html)
+        self.assertNotIn('data-consent-category="marketing"', html)
+        self.assertIn('rien à accepter ni à refuser', html)
+
+    def test_no_non_essential_script_before_consent(self):
+        # Seuls les scripts du site (statiques) et le script en ligne de base.html s'exécutent.
+        html = self.client.get('/en/').content.decode()
+        scripts = self._executable_scripts(html)
+        self.assertEqual(sum('nonce=' in t for t in scripts), 1, scripts)
+        for tag in scripts:
+            self.assertTrue('src="/static/js/' in tag or 'nonce=' in tag, tag)
+        self.assertIn('src="/static/js/consent.js', html)
+
+    def test_categories_enabled(self):
+        with self.settings(COOKIE_CONSENT_CATEGORIES=['analytics']):
+            html = self.client.get('/en/').content.decode()
+        self.assertIn('data-consent-categories="analytics"', html)
+        self.assertIn('data-consent-category="analytics"', html)
+        self.assertNotIn('data-consent-category="marketing"', html)  # catégorie vide masquée
+        for label in ('Accept all', 'Reject all', 'Customize'):
+            self.assertIn(f'>{label}</button>', html)
+        self.assertIn('role="dialog" aria-modal="true" aria-labelledby="consent-panel-title"', html)
+
+    def test_declared_script_stays_inert(self):
+        from django.template import Context, Template
+        html = Template('{% include "core/partials/consent.html" %}').render(Context({
+            'consent_categories': ['analytics'], 'consent_max_age_days': 182, 'csp_nonce': 'n'}))
+        self.assertEqual(self._executable_scripts(html), [])

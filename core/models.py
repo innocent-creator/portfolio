@@ -16,6 +16,12 @@ CV_MAX_MB = 5
 CV_LANGUAGES = ('fr', 'en')
 
 
+def validate_https(url):
+    """Liens externes (réseaux, WhatsApp, démos…) : https:// uniquement."""
+    if url and not url.lower().startswith('https://'):
+        raise ValidationError('Utilisez une adresse sécurisée, qui commence par https://.')
+
+
 def validate_cv_pdf(file):
     """PDF uniquement (extension et contenu), CV_MAX_MB Mo maximum."""
     if not file:
@@ -60,9 +66,9 @@ class SiteConfig(models.Model):
     fuseau_horaire = models.CharField('Fuseau horaire', max_length=40, blank=True, help_text='Ex. « GMT+1 ». Vide = ligne masquée.')
     photo = models.ImageField(upload_to='profile/', blank=True, null=True)
     email = models.EmailField(default='innocentatcha32@gmail.com')
-    github = models.URLField(blank=True, default='https://github.com')
-    linkedin = models.URLField(blank=True, default='https://linkedin.com')
-    twitter = models.URLField(blank=True)
+    github = models.URLField(validators=[validate_https], blank=True, default='https://github.com')
+    linkedin = models.URLField(validators=[validate_https], blank=True, default='https://linkedin.com')
+    twitter = models.URLField(validators=[validate_https], blank=True)
     # CV en PDF : stockage Cloudinary « raw » (jamais sur le disque). Voir cv_download().
     cv_fr = models.FileField('CV (français)', upload_to='cv/', blank=True, null=True, storage=get_raw_storage,
                              validators=[validate_cv_pdf],
@@ -92,7 +98,7 @@ class SiteConfig(models.Model):
                                           help_text='Mène à la section Projets. Ex. « Voir mes projets → ».')
     hero_cta_secondaire = models.CharField('Bouton secondaire', max_length=60, blank=True,
                                            help_text='Ex. « Réserver un appel ».')
-    lien_appel = models.URLField('Lien du bouton secondaire', blank=True,
+    lien_appel = models.URLField('Lien du bouton secondaire', validators=[validate_https], blank=True,
                                  help_text='Ex. lien Calendly. Vide = mène au formulaire de contact.')
     label_annees = models.CharField('Libellé — années', max_length=60, blank=True, help_text='Ex. « ans d’expérience »')
     label_projets = models.CharField('Libellé — projets', max_length=60, blank=True, help_text='Ex. « projets réalisés »')
@@ -137,16 +143,16 @@ class SiteConfig(models.Model):
     avis_titre = models.CharField('Avis — titre', max_length=200, blank=True, help_text='*mot* = italique.')
     contact_titre = models.CharField('Contact — titre', max_length=200, blank=True, help_text='*mot* = italique.')
     contact_texte = models.CharField('Contact — texte', max_length=250, blank=True)
-    whatsapp = models.URLField('Lien WhatsApp', blank=True, help_text='Ex. https://wa.me/229XXXXXXXX. Vide = masqué.')
+    whatsapp = models.URLField('Lien WhatsApp', validators=[validate_https], blank=True, help_text='Ex. https://wa.me/229XXXXXXXX. Vide = masqué.')
     footer_accroche = models.CharField('Pied de page — phrase de positionnement', max_length=200, blank=True)
     footer_texte = models.CharField('Pied de page — ligne de copyright', max_length=200, blank=True,
                                     help_text='Affiché après « © année ». Ex. « Innocent ATCHA — Développeur fullstack, Bénin ». '
                                               'Vide = nom complet.')
 
     # ── Plateformes freelance ──
-    upwork = models.URLField(blank=True)
-    malt = models.URLField(blank=True)
-    fiverr = models.URLField(blank=True)
+    upwork = models.URLField(validators=[validate_https], blank=True)
+    malt = models.URLField(validators=[validate_https], blank=True)
+    fiverr = models.URLField(validators=[validate_https], blank=True)
 
     # ── SEO ──
     # La base garde l'ancienne longueur (aucune donnée tronquée) ; la limite est validée par l'admin.
@@ -261,13 +267,13 @@ class Project(models.Model):
     description = models.TextField(help_text='Résumé en 1 ou 2 phrases : carte du projet et description Google.')
     image = models.ImageField(upload_to='projects/', blank=True, null=True)
     stack = models.CharField(max_length=300, help_text='Ex: Django, React, PostgreSQL')
-    lien_github = models.URLField(blank=True)
-    lien_demo = models.URLField(blank=True)
+    lien_github = models.URLField(validators=[validate_https], blank=True)
+    lien_demo = models.URLField(validators=[validate_https], blank=True)
     ordre = models.PositiveIntegerField(default=0)
     visible = models.BooleanField(default=True)
     date_creation = models.DateField(auto_now_add=True)
     en_vedette = models.BooleanField(default=False)
-    lien_etude_de_cas = models.URLField('Lien étude de cas', blank=True)
+    lien_etude_de_cas = models.URLField('Lien étude de cas', validators=[validate_https], blank=True)
     image_alt = models.CharField('Texte alternatif de l’image', max_length=150, blank=True)
     extrait_code = models.TextField('Extrait de code (si pas d’image)', blank=True,
                                     help_text='Projet vedette sans image : rempli = illustration « code », vide = illustration « interface ».')
@@ -418,7 +424,7 @@ class Testimonial(models.Model):
     is_loyal_client = models.BooleanField('Client fidèle', default=False,
                                           help_text='Affiche le badge « Client fidèle ».')
     entreprise = models.CharField(max_length=150, blank=True)
-    company_url = models.URLField('Site de l’entreprise', blank=True,
+    company_url = models.URLField('Site de l’entreprise', validators=[validate_https], blank=True,
                                   help_text='Facultatif : le nom de l’entreprise devient un lien.')
     project = models.ForeignKey('Project', verbose_name='Projet lié', on_delete=models.SET_NULL,
                                 null=True, blank=True, related_name='testimonials',
@@ -522,3 +528,44 @@ class CVDownload(models.Model):
     def __str__(self):
         return f'CV {self.langue.upper()} — {timezone.localtime(self.date):%d/%m/%Y %H:%M}'
 
+
+
+class LegalPage(models.Model):
+    """Pages légales du site : confidentialité, conditions générales, mentions légales.
+
+    Une page par type ; adresse fixe dans chaque langue (/fr/confidentialite/,
+    /en/privacy/…, voir core/urls.py). Titre et contenu en FR / EN (core/translation.py),
+    contenu en Markdown : chaque titre « ## » devient une entrée du sommaire.
+    """
+    PRIVACY, TERMS, LEGAL_NOTICE = 'privacy', 'terms', 'legal'
+    KINDS = [
+        (PRIVACY, 'Politique de confidentialité'),
+        (TERMS, 'Conditions générales d’utilisation'),
+        (LEGAL_NOTICE, 'Mentions légales'),
+    ]
+    URL_NAMES = {PRIVACY: 'legal_privacy', TERMS: 'legal_terms', LEGAL_NOTICE: 'legal_notice'}
+
+    kind = models.CharField('Page', max_length=20, choices=KINDS, unique=True)
+    titre = models.CharField('Titre', max_length=200)
+    contenu = models.TextField(
+        'Contenu (Markdown)', blank=True,
+        help_text='## Titre de section (repris dans le sommaire), ### sous-titre, **gras**, '
+                  '[texte du lien](https://…), listes avec « - », tableaux avec « | ».')
+    mis_a_jour = models.DateField('Dernière mise à jour', default=timezone.localdate,
+                                  help_text='Affichée en haut de la page. À changer à chaque modification de fond.')
+    is_published = models.BooleanField('Publiée', default=True,
+                                       help_text='Décochée : la page renvoie une erreur 404 et son lien disparaît du pied de page.')
+    a_relire = models.BooleanField('À faire relire', default=True,
+                                   help_text='Affiche dans l’admin le bandeau « Texte à faire relire avant publication ». '
+                                             'À décocher une fois le texte relu. Jamais visible des visiteurs.')
+
+    class Meta:
+        verbose_name = 'Page légale'
+        verbose_name_plural = 'Pages légales'
+        ordering = ['kind']
+
+    def __str__(self):
+        return self.get_kind_display()
+
+    def get_absolute_url(self):
+        return reverse(self.URL_NAMES[self.kind])

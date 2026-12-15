@@ -35,6 +35,10 @@
 
     <div class="site-footer__bottom">
       <p>© {% now "Y" %} {% firstof config.footer_texte config.nom_complet %}</p>
+      <ul class="site-footer__legal" role="list" aria-label="{% translate 'Informations légales' %}">
+        {% for kind, link in legal_links.items %}<li><a href="{{ link.1 }}">{{ link.0 }}</a></li>{% endfor %}
+        <li class="consent-manage"><button type="button" class="link-button" data-consent-open>{% translate "Gérer les cookies" %}</button></li>
+      </ul>
       <a href="#top">{% translate "Retour en haut" %} <span aria-hidden="true">↑</span></a>
     </div>
   </div>

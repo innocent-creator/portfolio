@@ -6,7 +6,7 @@ from modeltranslation.admin import TranslationAdmin as BaseTranslationAdmin, Tra
 from .direct_upload import DirectUploadAdminMixin
 from .models import (
     SERVICE_DESCRIPTION_MAX, SiteConfig, Skill, Project, ProjectImage, Service, Testimonial, ContactMessage, MethodStep,
-    BudgetRange, CVDownload,
+    BudgetRange, CVDownload, LegalPage,
 )
 
 
@@ -423,3 +423,36 @@ class CVDownloadAdmin(admin.ModelAdmin):
                                   f'(FR {totals.get("fr", 0)}, EN {totals.get("en", 0)})')
         return super().changelist_view(request, extra_context)
 
+
+
+# ── Pages légales ─────────────────────────────────────────────────────
+REVIEW_BANNER = 'Texte à faire relire avant publication'
+
+
+@admin.register(LegalPage)
+class LegalPageAdmin(TranslationAdmin):
+    list_display = ('__str__', 'titre', 'mis_a_jour', 'is_published', 'a_relire', 'voir')
+    list_editable = ('is_published',)
+    fields = ('kind', 'titre', 'contenu', 'mis_a_jour', 'is_published', 'a_relire')
+
+    def get_readonly_fields(self, request, obj=None):
+        return ('kind',) if obj else ()
+
+    @admin.display(description='Sur le site')
+    def voir(self, obj):
+        return format_html('<a href="{}" target="_blank" rel="noopener">Ouvrir ↗</a>', obj.get_absolute_url())
+
+    def _review_banner(self, request, obj):
+        # Bandeau dans l'admin uniquement : jamais affiché aux visiteurs du site.
+        if obj is None or obj.a_relire:
+            messages.warning(request, f'{REVIEW_BANNER}. Décochez « À faire relire » une fois le texte relu.')
+
+    def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
+        if request.method == 'GET':
+            self._review_banner(request, self.get_object(request, object_id) if object_id else None)
+        return super().changeform_view(request, object_id, form_url, extra_context)
+
+    def changelist_view(self, request, extra_context=None):
+        if request.method == 'GET' and LegalPage.objects.filter(a_relire=True).exists():
+            messages.warning(request, f'{REVIEW_BANNER} : des pages légales sont encore marquées « À faire relire ».')
+        return super().changelist_view(request, extra_context)
